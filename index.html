@@ -251,7 +251,7 @@ button.tag{padding:7px 12px}
   <div class="nvh">
     <button class="icb" id="nvX" aria-label="Закрыть ноты"><svg class="ic"><use href="#i-x"/></svg></button>
     <div class="nvt"><b id="nvTitle"></b><span id="nvT"></span></div>
-    <a class="tag" id="nvPdf" target="_blank" rel="noopener">PDF</a>
+    <a class="tag" id="nvPdf" target="_blank" rel="noopener">PDF</a><script>if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())document.getElementById("nvPdf").style.display="none"</script>
   </div>
   <iframe id="nvF" title="Ноты"></iframe>
 </div>
@@ -260,7 +260,7 @@ button.tag{padding:7px 12px}
 
 <script>
 "use strict";
-const VERSION = "1.3";
+const VERSION = "1.4";
 /* ---------- Программа (номера как в PDF) ---------- */
 const LEVELS = [
  [1,"Секунды",[["1.1","Секунды по хроматизму — базовое упражнение"],["1.2","Альтернатива 2б / 2м"],["1.3","Мешающий звуковой фактор на секундах"],["1.4","Переключение регистра на секунде — 8 моделей"],["1.5","Комбинаторика — гаммы из заданных интервалов"],["1.6","Тест уровня 1",1]]],
@@ -294,7 +294,7 @@ function merge(s) {
 }
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return merge(s); } catch (e) {} return clone(DEF); }
 let S = load();
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast("Не удалось сохранить данные"); } }
+function save() { syncAlarm(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast("Не удалось сохранить данные"); } }
 
 /* ---------- Утилиты ---------- */
 const $ = s => document.querySelector(s);
@@ -345,7 +345,7 @@ function streak() {
 }
 
 /* ---------- Звук, вибрация, экран ---------- */
-/* Звуки синтезируются в телефоне — без файлов, работают офлайн */
+/* Первые 20 звуков синтезируются в телефоне; остальные — записи из папки sounds */
 let AC = null, MASTER = null, BUS = null;
 function unlockAudio() {
   try {
@@ -426,8 +426,47 @@ const SOUNDS = [
   ["scale", "Гамма до мажор", t => { [60, 62, 64, 65, 67, 69, 71, 72].forEach((n, i) => piano(MIDI(n), t + i * .22, i === 7 ? 1.6 : .5, .26)); }],
   ["cadence", "Каденция T — D7 — T", t => { [[60, 64, 67, 72], [59, 62, 65, 67], [60, 64, 67, 72]].forEach((ch, i) => ch.forEach(n => piano(MIDI(n), t + i * .65, i === 2 ? 2 : .7, .14))); }],
   ["ship", "Рында", t => { [0, .3, 1.1, 1.4].forEach(a => bell(1046.5, t + a, 2.4, .32, [[1, 1], [2, .45], [3, .22], [4.2, .12], [5.4, .06]])); }],
+  ["f_alarmclock", "Будильник (запись)", t => playFile("f_alarmclock", t)],
+  ["f_phone", "Телефон звонит", t => playFile("f_phone", t)],
+  ["f_kremlin", "Куранты (запись)", t => playFile("f_kremlin", t)],
+  ["f_chord", "Аккорд оркестра", t => playFile("f_chord", t)],
+  ["f_applause", "Аплодисменты", t => playFile("f_applause", t)],
+  ["f_drumroll", "Барабанная дробь", t => playFile("f_drumroll", t)],
+  ["f_cash", "Деньги в кассу", t => playFile("f_cash", t)],
+  ["f_cow", "Корова мычит", t => playFile("f_cow", t)],
+  ["f_carhorn", "Гудок машины", t => playFile("f_carhorn", t)],
+  ["f_string", "Струна", t => playFile("f_string", t)],
+  ["f_hit", "Удар", t => playFile("f_hit", t)],
+  ["f_explosion", "Взрыв", t => playFile("f_explosion", t)],
+  ["f_flyby", "Пролетает мимо", t => playFile("f_flyby", t)],
+  ["f_bullets", "Свист пуль", t => playFile("f_bullets", t)],
+  ["f_ak", "Очередь", t => playFile("f_ak", t)],
+  ["f_x01", "Звонкий сигнал", t => playFile("f_x01", t)],
+  ["f_x02", "Гулкий удар", t => playFile("f_x02", t)],
+  ["f_x03", "Гулкий удар 2", t => playFile("f_x03", t)],
+  ["f_x04", "Звонок-трель", t => playFile("f_x04", t)],
+  ["f_x05", "Большой колокол", t => playFile("f_x05", t)],
+  ["f_x06", "Дзинь", t => playFile("f_x06", t)],
+  ["f_x07", "Звенящий сигнал", t => playFile("f_x07", t)],
+  ["f_x08", "Мелодия звонка", t => playFile("f_x08", t)],
+  ["f_x09", "Гудки", t => playFile("f_x09", t)],
+  ["f_x10", "Динь", t => playFile("f_x10", t)],
+  ["f_x11", "Звон тарелок", t => playFile("f_x11", t)],
+  ["f_x12", "Барабаны", t => playFile("f_x12", t)],
+  ["f_x13", "Удар с отзвуком", t => playFile("f_x13", t)],
+  ["f_x14", "Барабаны 2", t => playFile("f_x14", t)],
+  ["f_x15", "Мелодия", t => playFile("f_x15", t)],
 ];
 const SND = Object.fromEntries(SOUNDS.map(s => [s[0], s]));
+/* Записанные звуки (папка sounds): грузятся при первом выборе, дальше — из кэша */
+const BUF = {};
+function loadFile(id) {
+  return BUF[id] || (BUF[id] = fetch("sounds/" + id + ".mp3").then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).catch(e => { delete BUF[id]; throw e; }));
+}
+function playFile(id, t) {
+  const bus = BUS;
+  loadFile(id).then(buf => { if (BUS !== bus) return; const s = AC.createBufferSource(); s.buffer = buf; s.connect(bus); s.start(Math.max(t, AC.currentTime)); }).catch(() => {});
+}
 function playSound(id) {
   unlockAudio(); if (!AC) return;
   if (BUS) { const old = BUS; old.gain.setTargetAtTime(0, AC.currentTime, .03); setTimeout(() => old.disconnect(), 300); }
@@ -435,6 +474,7 @@ function playSound(id) {
   (SND[id] || SOUNDS[0])[2](AC.currentTime + .06);
 }
 function ring(kind) {
+  if (NATIVE) return;  // в APK сигнал подаёт системный будильник (уведомление)
   if (S.set.vibe && navigator.vibrate) navigator.vibrate([220, 120, 220]);
   if (!S.set.sound || !AC) return;
   playSound(kind === "break" ? S.set.sndBreak : S.set.sndWork);
@@ -448,6 +488,40 @@ async function wake(on) {
 }
 let persisted = false;
 function persist() { if (persisted) return; persisted = true; try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {} }
+
+/* ---------- APK: системный будильник на конец подхода/отдыха ---------- */
+var CAP = window.Capacitor, NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+var LN = NATIVE ? CAP.Plugins.LocalNotifications : null;
+var alarmKey = "", chans = new Set(), askedPerm = false;
+async function chan(snd) {
+  const id = (S.set.sound ? "snd_" + snd : "silent") + (S.set.vibe ? "_v" : "");
+  if (!chans.has(id)) {
+    const name = S.set.sound ? "Сигнал: " + (SND[snd] || SOUNDS[0])[1] : "Без звука";
+    await LN.createChannel({id, name, description:"Конец подхода и отдыха", importance:5, visibility:1, vibration:S.set.vibe,
+      ...(S.set.sound ? {sound:(SND[snd] ? (snd.startsWith("f_") ? snd : "s_" + snd) : "s_bell") + ".mp3"} : {})});
+    chans.add(id);
+  }
+  return id;
+}
+function syncAlarm() {
+  if (!LN || !S.tm) return;
+  const t = S.tm, on = t.ph !== "idle" && !t.paused, at = on ? t.start + t.acc + t.dur : 0;
+  const snd = t.ph === "break" ? S.set.sndBreak : S.set.sndWork;
+  const key = on ? [t.ph, at, snd, S.set.sound, S.set.vibe].join("|") : "";
+  if (key === alarmKey) return; alarmKey = key;
+  (async () => {
+    try {
+      await LN.cancel({notifications:[{id:1}]});
+      if (!on || at <= now()) return;
+      if (!askedPerm) { askedPerm = true; const p = await LN.checkPermissions(); if (p.display !== "granted") await LN.requestPermissions(); }
+      const work = t.ph === "work";
+      await LN.schedule({notifications:[{id:1, channelId:await chan(snd),
+        title: work ? "Подход окончен" : "Отдых окончен",
+        body: work ? "Откройте приложение и отметьте итог" : "Можно начинать следующий подход",
+        schedule:{at:new Date(at), allowWhileIdle:true}, smallIcon:"ic_stat_note", iconColor:"#C8A575", autoCancel:true}]});
+    } catch (e) { console.warn("alarm", e); }
+  })();
+}
 
 /* ---------- Таймер (по отметкам времени) ---------- */
 const T = () => S.tm;
@@ -856,7 +930,7 @@ function openSettings() {
 function openSoundPicker(key, back) {
   const draw = () => openSheet(`<div class="ttl" style="font-size:30px">${key === "sndWork" ? "Конец занятия" : "Конец отдыха"}</div>
     <div class="sub">Нажмите, чтобы послушать и выбрать</div>
-    <div style="margin-top:10px">${SOUNDS.map(([id, name], i) => `<button class="snd ${S.set[key] === id ? "on" : ""}" data-snd="${id}"><span class="sn">${String(i + 1).padStart(2, "0")}</span><span class="nm">${esc(name)}</span><span class="mk"></span></button>`).join("")}</div>
+    <div style="margin-top:10px">${SOUNDS.map(([id, name], i) => (i === 20 ? `<div class="sub" style="margin:18px 0 6px">Записи</div>` : "") + `<button class="snd ${S.set[key] === id ? "on" : ""}" data-snd="${id}"><span class="sn">${String(i + 1).padStart(2, "0")}</span><span class="nm">${esc(name)}</span><span class="mk"></span></button>`).join("")}</div>
     <button class="sbtn" id="sdone">Готово</button>`, sh => {
       sh.querySelectorAll("[data-snd]").forEach(b => b.onclick = () => {
         S.set[key] = b.dataset.snd; save(); playSound(b.dataset.snd);
