@@ -32,7 +32,7 @@ input{font:inherit;color:inherit}
 .brand svg{width:26px;height:26px}
 .ic{width:22px;height:22px;stroke:var(--mist);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .icb{width:44px;height:44px;display:flex;align-items:center;justify-content:center;margin-right:-11px;border-radius:22px}
-.view{flex:1;overflow-y:auto;padding:14px 22px 24px;-webkit-overflow-scrolling:touch}
+.view{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 22px 24px;-webkit-overflow-scrolling:touch}
 .view[hidden]{display:none}
 .ttl{font-family:var(--serif);font-weight:600;font-size:34px;line-height:1.05}
 .ttl em{color:var(--gold);font-weight:600}
@@ -82,8 +82,12 @@ input{font:inherit;color:inherit}
 #ov{position:fixed;inset:0;z-index:20;display:flex;justify-content:center;align-items:flex-end}
 #ov[hidden]{display:none}
 #ov .dim{position:absolute;inset:0;background:rgba(4,10,14,.55)}
-.sheet{position:relative;width:100%;max-width:480px;max-height:92dvh;overflow-y:auto;background:#24535E;border-radius:28px 28px 0 0;padding:14px 22px calc(env(safe-area-inset-bottom) + 26px);box-shadow:0 -20px 60px rgba(0,0,0,.45);animation:up .22s ease-out}
-@keyframes up{from{transform:translateY(40px)}to{transform:none}}
+.sheet{position:relative;width:100%;max-width:480px;max-height:92dvh;overflow-y:auto;background:#24535E;border-radius:28px 28px 0 0;padding:14px 22px calc(env(safe-area-inset-bottom) + 26px);box-shadow:0 -20px 60px rgba(0,0,0,.45);animation:up .14s ease-out;overscroll-behavior:contain;will-change:transform}
+@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+#ov .dim{animation:fade .14s ease-out}@keyframes fade{from{opacity:0}to{opacity:1}}
+.nav{flex:none}
+button{touch-action:manipulation}
+.ttl,.v,.ex b,.lv-h b,.cm,.dial .t,.motto,.nvt b{font-variant-numeric:lining-nums}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 18px}
 .res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .res.err{grid-template-columns:repeat(6,1fr)}
@@ -256,7 +260,7 @@ button.tag{padding:7px 12px}
 
 <script>
 "use strict";
-const VERSION = "1.2";
+const VERSION = "1.3";
 /* ---------- Программа (номера как в PDF) ---------- */
 const LEVELS = [
  [1,"Секунды",[["1.1","Секунды по хроматизму — базовое упражнение"],["1.2","Альтернатива 2б / 2м"],["1.3","Мешающий звуковой фактор на секундах"],["1.4","Переключение регистра на секунде — 8 моделей"],["1.5","Комбинаторика — гаммы из заданных интервалов"],["1.6","Тест уровня 1",1]]],
@@ -559,13 +563,44 @@ function renderSes() {
 
 /* ---------- Листы ---------- */
 let onClose = null;
+let sheetClosable = true;
 function openSheet(html, mount, closable = true) {
   const ov = $("#ov"), sh = ov.querySelector(".sheet");
   sh.innerHTML = `<div class="grab"></div>` + html; ov.hidden = false; sh.scrollTop = 0;
+  sh.style.transform = ""; sh.style.transition = "";
+  sheetClosable = closable;
   ov.querySelector(".dim").onclick = closable ? closeSheet : null;
   mount && mount(sh);
 }
 function closeSheet() { $("#ov").hidden = true; const f = onClose; onClose = null; f && f(); }
+// Свайп вниз закрывает лист (если лист прокручен к началу)
+(function () {
+  const sh = $("#ov .sheet"); let y0 = null, x0 = 0, dy = 0, drag = false;
+  sh.addEventListener("touchstart", e => {
+    if (e.target.closest("input")) return;
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; drag = false;
+  }, {passive:true});
+  sh.addEventListener("touchmove", e => {
+    if (y0 == null) return;
+    const d = e.touches[0].clientY - y0;
+    if (!drag) {
+      if (d > 8 && sh.scrollTop <= 0 && Math.abs(d) > Math.abs(e.touches[0].clientX - x0)) { drag = true; y0 += 8; sh.style.transition = "none"; }
+      else if (Math.abs(d) > 8) { y0 = null; return; }
+      else return;
+    }
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    sh.style.transform = `translateY(${sheetClosable ? dy : Math.min(dy, 60) * .5}px)`;
+    if (e.cancelable) e.preventDefault();
+  }, {passive:false});
+  const end = () => {
+    if (y0 == null) return; y0 = null;
+    if (!drag) return;
+    sh.style.transition = "transform .18s ease-out";
+    if (sheetClosable && dy > 80) { sh.style.transform = "translateY(100%)"; setTimeout(closeSheet, 170); }
+    else sh.style.transform = "";
+  };
+  sh.addEventListener("touchend", end); sh.addEventListener("touchcancel", end);
+})();
 
 /* Итог подхода */
 function openReport() {
