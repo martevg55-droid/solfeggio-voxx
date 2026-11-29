@@ -1,0 +1,22 @@
+// Офлайн-режим: приложение целиком хранится в кэше телефона.
+const CACHE = "solfeggio-voxx-v5";
+const FILES = ["./", "index.html", "manifest.webmanifest",
+  "fonts/cormorant-cyr.woff2", "fonts/cormorant-lat.woff2", "fonts/manrope-cyr.woff2", "fonts/manrope-lat.woff2",
+  "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/icon-180.png"];
+const NOTES = ["notes/index.json", "notes/bass/1.1.html", "notes/bass/1.2.html", "notes/bass/1.3.html", "notes/bass/1.4.html", "notes/bass/1.5.html", "notes/bass/1.6.html", "notes/bass/2.1.html", "notes/bass/2.2.html", "notes/bass/2.3.html", "notes/bass/2.4.html", "notes/bass/2.5.html", "notes/bass/2.6.html", "notes/bass/2.7.html", "notes/bass/2.8.html", "notes/bass/3.1.html", "notes/bass/3.2.html", "notes/bass/3.3.html", "notes/bass/3.4.html", "notes/bass/3.5.html", "notes/bass/3.6.html", "notes/bass/3.7.html", "notes/bass/4.1.html", "notes/bass/4.2.html", "notes/bass/4.3.html", "notes/bass/4.4.html", "notes/bass/4.5.html", "notes/bass/4.6.html", "notes/bass/5.1.html", "notes/bass/5.2.html", "notes/bass/5.3.html", "notes/bass/5.4.html", "notes/bass/5.5.html", "notes/bass/5.6.html", "notes/bass/5.7.html", "notes/bass/6.1.html", "notes/bass/6.2.html", "notes/bass/6.3.html", "notes/bass/6.4.html", "notes/bass/6.5.html", "notes/bass/6.6.html", "notes/bass/6.7.html", "notes/bass/7.1.html", "notes/bass/7.2.html", "notes/bass/7.3.html", "notes/bass/7.4.html", "notes/bass/7.5.html", "notes/bass/7.6.html", "notes/bass/7.7.html", "notes/bass/8.1.html", "notes/bass/8.2.html", "notes/bass/8.3.html", "notes/bass/8.4.html", "notes/bass/8.5.html", "notes/bass/8.6.html", "notes/bass/8.7.html", "notes/bass/9.1.html", "notes/bass/9.2.html", "notes/bass/9.3.html", "notes/bass/9.4.html", "notes/bass/9.5.html", "notes/treble/1.1.html", "notes/treble/1.2.html", "notes/treble/1.3.html", "notes/treble/1.4.html", "notes/treble/1.5.html", "notes/treble/1.6.html", "notes/treble/2.1.html", "notes/treble/2.2.html", "notes/treble/2.3.html", "notes/treble/2.4.html", "notes/treble/2.5.html", "notes/treble/2.6.html", "notes/treble/2.7.html", "notes/treble/2.8.html", "notes/treble/3.1.html", "notes/treble/3.2.html", "notes/treble/3.3.html", "notes/treble/3.4.html", "notes/treble/3.5.html", "notes/treble/3.6.html", "notes/treble/3.7.html", "notes/treble/4.1.html", "notes/treble/4.2.html", "notes/treble/4.3.html", "notes/treble/4.4.html", "notes/treble/4.5.html", "notes/treble/4.6.html", "notes/treble/5.1.html", "notes/treble/5.2.html", "notes/treble/5.3.html", "notes/treble/5.4.html", "notes/treble/5.5.html", "notes/treble/5.6.html", "notes/treble/5.7.html", "notes/treble/6.1.html", "notes/treble/6.2.html", "notes/treble/6.3.html", "notes/treble/6.4.html", "notes/treble/6.5.html", "notes/treble/6.6.html", "notes/treble/6.7.html", "notes/treble/7.1.html", "notes/treble/7.2.html", "notes/treble/7.3.html", "notes/treble/7.4.html", "notes/treble/7.5.html", "notes/treble/7.6.html", "notes/treble/7.7.html", "notes/treble/8.1.html", "notes/treble/8.2.html", "notes/treble/8.3.html", "notes/treble/8.4.html", "notes/treble/8.5.html", "notes/treble/8.6.html", "notes/treble/8.7.html", "notes/treble/9.1.html", "notes/treble/9.2.html", "notes/treble/9.3.html", "notes/treble/9.4.html", "notes/treble/9.5.html"];
+self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.concat(NOTES))).then(() => self.skipWaiting())));
+self.addEventListener("activate", e => e.waitUntil(
+  caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+const put = (r, res) => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(k => k.put(r, c)); } return res; };
+// Страницы — сначала из сети (чтобы приходили обновления), без сети — из кэша.
+// Шрифты, иконки, PDF нот — из кэша; PDF попадает в кэш при первом открытии.
+self.addEventListener("fetch", e => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== "GET" || u.origin !== location.origin) return;
+  if (r.mode === "navigate" || /\.(html|webmanifest|json)$/.test(u.pathname)) {
+    e.respondWith(fetch(r).then(res => put(r, res))
+      .catch(() => caches.match(r, {ignoreSearch: true}).then(m => m || (r.destination === "document" ? caches.match("index.html") : Response.error()))));
+    return;
+  }
+  e.respondWith(caches.match(r, {ignoreSearch: true}).then(m => m || fetch(r).then(res => u.pathname.includes("/notes/") ? put(r, res) : res)));
+});

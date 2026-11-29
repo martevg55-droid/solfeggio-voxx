@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3D707B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Сольфеджио VOXX</title>
+<style>
+@font-face{font-family:"Cormorant Garamond";font-weight:300 700;font-display:swap;src:url(fonts/cormorant-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Cormorant Garamond";font-weight:300 700;font-display:swap;src:url(fonts/cormorant-lat.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Manrope";font-weight:200 800;font-display:swap;src:url(fonts/manrope-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Manrope";font-weight:200 800;font-display:swap;src:url(fonts/manrope-lat.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* VOXX · тема «Атлантика». Шрифт только прямой, без наклона. */
+:root{
+  --navy:#0A1A22;--sea:#0B3440;--atl:#2F5F6B;--mist:#D6E5E8;--mist2:#A9C6CC;--ivory:#F3F0E8;--gold:#C8A575;
+  --line:rgba(243,240,232,.12);--line2:rgba(243,240,232,.22);
+  --serif:"Cormorant Garamond",Georgia,serif;--sans:"Manrope","Segoe UI",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#214B56;color:var(--ivory);font-family:var(--sans);font-style:normal;overscroll-behavior:none}
+em,i,cite{font-style:normal}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+input{font:inherit;color:inherit}
+#app{position:relative;max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;overflow:hidden;
+  background:linear-gradient(180deg,#3D707B 0%,#2F5F6B 50%,#214B56 100%)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 14px) 22px 0}
+.brand{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--mist);font-weight:500}
+.brand svg{width:26px;height:26px}
+.ic{width:22px;height:22px;stroke:var(--mist);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.icb{width:44px;height:44px;display:flex;align-items:center;justify-content:center;margin-right:-11px;border-radius:22px}
+.view{flex:1;overflow-y:auto;padding:14px 22px 24px;-webkit-overflow-scrolling:touch}
+.view[hidden]{display:none}
+.ttl{font-family:var(--serif);font-weight:600;font-size:34px;line-height:1.05}
+.ttl em{color:var(--gold);font-weight:600}
+.sub{font-size:13px;color:var(--mist);margin-top:6px}
+.nav{display:flex;justify-content:space-around;align-items:flex-start;border-top:1px solid var(--line);background:rgba(11,52,64,.35);padding:12px 0 calc(env(safe-area-inset-bottom) + 10px)}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;letter-spacing:.08em;color:rgba(214,229,232,.62);width:96px;text-align:center}
+.nav button::before{content:"";width:18px;height:2px;border-radius:2px;margin:-13px 0 3px;background:transparent}
+.nav button.on{color:var(--ivory)}
+.nav button.on .ic{stroke:var(--ivory)}
+.nav button.on::before{background:var(--gold)}
+.nav .ic{stroke:rgba(214,229,232,.62)}
+
+/* Занятие */
+.ex{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line2);border-radius:14px;background:rgba(243,240,232,.08)}
+.ex b{display:block;font-family:var(--serif);font-weight:600;font-size:21px;line-height:1.1;margin-top:2px}
+.ex small{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mist)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px;border-radius:12px;background:rgba(10,26,34,.22);padding:4px;gap:4px}
+.seg.one{grid-template-columns:1fr}
+.seg button{text-align:center;font-size:12.5px;font-weight:500;padding:9px 0;border-radius:9px;color:var(--mist);position:relative}
+.seg button small{display:block;font-size:10.5px;font-weight:400;opacity:.8;margin-top:2px}
+.seg button.on{background:var(--ivory);color:var(--atl);font-weight:600}
+.seg button.cl::after{content:"";position:absolute;top:6px;right:7px;width:5px;height:5px;border-radius:50%;background:var(--mist2)}
+.seg button.on.cl::after{background:var(--atl)}
+.dial{position:relative;width:min(286px,72vw);aspect-ratio:1;margin:22px auto 6px}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+.dial .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dial .t{font-family:var(--serif);font-weight:500;font-size:min(84px,21vw);line-height:1;letter-spacing:1px;font-variant-numeric:lining-nums tabular-nums}
+.dial .l{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--mist);margin-top:10px;text-align:center;padding:0 30px}
+.btns{display:flex;gap:12px;justify-content:center;align-items:center;margin-top:8px}
+.b1{height:56px;min-width:150px;padding:0 30px;border-radius:28px;background:var(--ivory);color:var(--atl);font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;letter-spacing:.04em}
+.b2{width:56px;height:56px;border-radius:28px;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center}
+.b2:disabled{opacity:.3}
+.today{display:flex;justify-content:space-between;align-items:center;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.dots{display:flex;gap:8px;align-items:center;margin-top:8px}
+.dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--mist2);opacity:.7}
+.dots i.f{background:var(--ivory);border-color:var(--ivory);opacity:1}
+.dots i.n{border-color:var(--gold);opacity:1}
+.dots span{font-size:13px;color:var(--mist);margin-left:6px}
+.k{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mist)}
+.v{font-family:var(--serif);font-weight:600;font-size:22px}
+.next{width:100%;margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--mist);padding:4px 0}
+.next b{color:var(--ivory);font-weight:500}
+.motto{margin-top:18px;text-align:center;font-family:var(--serif);font-size:19px;color:var(--ivory)}
+.motto::before{content:"";display:block;width:64px;height:1px;background:var(--gold);margin:0 auto 12px}
+
+/* Листы */
+#ov{position:fixed;inset:0;z-index:20;display:flex;justify-content:center;align-items:flex-end}
+#ov[hidden]{display:none}
+#ov .dim{position:absolute;inset:0;background:rgba(4,10,14,.55)}
+.sheet{position:relative;width:100%;max-width:480px;max-height:92dvh;overflow-y:auto;background:#24535E;border-radius:28px 28px 0 0;padding:14px 22px calc(env(safe-area-inset-bottom) + 26px);box-shadow:0 -20px 60px rgba(0,0,0,.45);animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px)}to{transform:none}}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 18px}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.res.err{grid-template-columns:repeat(6,1fr)}
+.res button{border:1px solid var(--line2);border-radius:12px;padding:14px 0;text-align:center;font-size:14px;font-weight:500}
+.res.err button{padding:11px 0}
+.res button small{display:block;font-size:11px;color:var(--mist);font-weight:400;margin-top:3px}
+.res button.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.lbl{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mist);margin-top:20px}
+.chk{width:100%;display:flex;gap:12px;align-items:flex-start;margin-top:10px;padding:14px;border-radius:12px;background:rgba(10,26,34,.25)}
+.box{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--mist2);flex:none;display:flex;align-items:center;justify-content:center}
+.chk.on .box{background:var(--ivory);border-color:var(--ivory)}
+.chk:not(.on) .box svg{display:none}
+.chk b{font-weight:600;font-size:14.5px}
+.chk p{font-size:12.5px;color:var(--mist);margin-top:3px;line-height:1.4}
+.info{margin-top:10px;padding:12px 14px;border-radius:12px;background:rgba(10,26,34,.25);font-size:12.5px;color:var(--mist);line-height:1.45}
+.note{width:100%;margin-top:10px;padding:14px;border-radius:12px;border:1px solid var(--line2);background:transparent;font-size:14px;outline:none}
+.note:focus{border-color:var(--mist2)}
+.note::placeholder{color:rgba(214,229,232,.5)}
+.sbtn{width:100%;margin-top:20px;height:56px;border-radius:28px;background:var(--ivory);color:var(--atl);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;letter-spacing:.03em}
+.sbtn2{width:100%;margin-top:10px;height:50px;border-radius:25px;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-weight:500;font-size:14px}
+.skip{display:block;width:100%;text-align:center;font-size:13.5px;color:var(--mist);margin-top:14px;padding:6px}
+.warn{margin-top:10px;font-size:12.5px;color:var(--mist);line-height:1.45}
+
+/* Программа */
+.tot{display:flex;align-items:baseline;gap:10px;margin-top:10px}
+.bar{height:3px;background:var(--line);border-radius:2px;margin-top:10px;position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--ivory)}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--mist);margin-top:10px;align-items:center;flex-wrap:wrap}
+.legend span{display:flex;gap:6px;align-items:center}
+.lv{border-top:1px solid var(--line);padding:13px 0}
+.lv:first-child{margin-top:12px}
+.lv-h{width:100%;display:flex;justify-content:space-between;align-items:center}
+.lv-h b{font-family:var(--serif);font-weight:600;font-size:20px}
+.lv-h b small{font-family:var(--sans);font-size:11px;letter-spacing:.14em;color:var(--mist);font-weight:500;margin-right:8px}
+.lv-h span{font-size:12.5px;color:var(--mist);font-variant-numeric:tabular-nums}
+.lv .bar{margin-top:9px}
+.stg{display:flex;gap:6px;font-size:10px;letter-spacing:.1em;color:var(--mist);justify-content:flex-end;padding:8px 0 2px}
+.stg i{width:13px;text-align:center}
+.exr{width:100%;display:flex;align-items:center;justify-content:space-between;padding:9px 0 9px 2px;font-size:13.5px}
+.exr .n{color:var(--mist);width:30px;font-variant-numeric:tabular-nums;flex:none}
+.exr .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:10px}
+.exr.cur .nm{font-weight:600}
+.pips{display:flex;gap:6px;flex:none}
+.pip{width:13px;height:13px;border-radius:50%;border:1.5px solid rgba(169,198,204,.45);display:inline-block}
+.pip.d{background:var(--ivory);border-color:var(--ivory)}
+.pip.h{background:linear-gradient(90deg,var(--mist2) 50%,transparent 50%);border-color:var(--mist2)}
+.pip.c{border-color:var(--gold);box-shadow:0 0 0 2px rgba(200,165,117,.18)}
+.pip.x{visibility:hidden}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.srow b{font-weight:600;font-size:14.5px}
+.srow p{font-size:12px;color:var(--mist);margin-top:3px}
+.tag{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--line2);border-radius:20px;padding:5px 10px;color:var(--mist);white-space:nowrap;flex:none}
+button.tag{padding:7px 12px}
+.tag.on{color:var(--ivory);border-color:var(--ivory)}
+
+/* Журнал */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.st{border:1px solid var(--line);border-radius:14px;padding:12px}
+.st .v{font-size:30px;line-height:1}
+.st .k{margin-top:6px;font-size:10px}
+.heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin-top:10px}
+.heat i{height:15px;border-radius:4px;background:rgba(243,240,232,.08)}
+.heat i.a{background:rgba(169,198,204,.28)}.heat i.b{background:rgba(169,198,204,.5)}.heat i.c{background:rgba(214,229,232,.8)}.heat i.d{background:var(--ivory)}
+.heat i.f{background:transparent}
+.heat i.t{box-shadow:inset 0 0 0 1.5px var(--gold)}
+.hleg{display:flex;justify-content:flex-end;gap:4px;align-items:center;font-size:10px;color:var(--mist);margin-top:6px}
+.hleg i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.rep{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;font-size:13.5px;border-bottom:1px solid var(--line)}
+.rep small{display:block;font-size:11.5px;color:var(--mist);margin-top:2px}
+.day{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mist);margin-top:18px}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-top:22px}
+.cnav{margin:0}
+.cm{font-family:var(--serif);font-weight:600;font-size:24px;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px}
+.cw{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mist);text-align:center;padding-bottom:2px}
+.cd{aspect-ratio:1/1.08;border-radius:10px;background:rgba(243,240,232,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative;font-variant-numeric:tabular-nums;text-align:center}
+.cd.e{background:transparent}
+.cd .dn{font-size:13.5px;font-weight:500;line-height:1}
+.cd.fu .dn{opacity:.4}
+.cd.a{background:rgba(169,198,204,.28)}.cd.b{background:rgba(169,198,204,.5)}.cd.c{background:rgba(214,229,232,.8);color:var(--atl)}.cd.d{background:var(--ivory);color:var(--atl)}
+.cdots{display:flex;gap:2.5px;height:5px;align-items:center}
+.cdots b{width:4.5px;height:4.5px;border-radius:50%;background:currentColor;opacity:.85}
+.cdots em{font-size:9px;line-height:1;font-weight:600}
+.cd.t{box-shadow:inset 0 0 0 1.5px var(--gold)}
+.cd.s{outline:2px solid var(--ivory);outline-offset:1px}
+.cd.g::after{content:"";position:absolute;left:30%;right:30%;bottom:4px;height:2px;border-radius:1px;background:var(--gold)}
+.hleg span{display:flex;align-items:center;gap:5px}
+.gl{width:12px;height:2px;border-radius:1px;background:var(--gold);display:inline-block}
+.dayh{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+.log{width:100%;display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.log .tm{width:42px;color:var(--mist);font-variant-numeric:tabular-nums;font-size:12px;padding-top:1px;flex:none}
+.log b{font-weight:600}
+.log p{color:var(--mist);font-size:12px;margin-top:2px;line-height:1.4}
+.r0,.r1,.r2,.rn{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.r0{background:var(--ivory)}.r1{background:var(--mist2)}.r2{border:1.5px solid var(--mist2)}.rn{border:1.5px dashed var(--mist2)}
+.empty{color:var(--mist);font-size:13px;padding:14px 0}
+.banner{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid var(--gold);font-size:13px}
+
+/* Настройки */
+.row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.num{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:36px;height:36px;border-radius:18px;border:1px solid var(--line2);font-size:18px;display:flex;align-items:center;justify-content:center}
+.step span{min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
+.sw{width:46px;height:28px;border-radius:14px;background:rgba(10,26,34,.35);position:relative;flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:var(--mist2);transition:transform .15s}
+.sw.on{background:var(--ivory)}
+.sw.on::after{transform:translateX(18px);background:var(--atl)}
+.pick{width:100%}
+.pv{color:var(--mist);font-size:13.5px}
+.snd{width:100%;display:flex;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line);font-size:14.5px}
+.snd .sn{width:24px;font-size:11px;color:var(--mist);font-variant-numeric:tabular-nums}
+.snd .nm{flex:1}
+.snd .mk{width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(169,198,204,.5)}
+.snd.on .mk{border-color:var(--gold);box-shadow:inset 0 0 0 4px #24535E;background:var(--gold)}
+.ver{margin-top:22px;text-align:center;font-size:11.5px;color:rgba(214,229,232,.6);line-height:1.5}
+.nbtn{width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:10px;height:46px;border-radius:23px;border:1px solid var(--line2);font-size:14px;font-weight:500;letter-spacing:.03em}
+.nbtn:disabled{opacity:.35}
+#nv{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;background:#fff}
+#nv[hidden]{display:none}
+.nvh{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 6px) 14px 6px 22px;background:linear-gradient(180deg,#3D707B,#2F5F6B);color:var(--ivory)}
+.nvh .icb{margin:0 0 0 -11px}
+.nvt{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px}
+.nvt b{font-family:var(--serif);font-weight:600;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nvt span{font-size:14px;color:var(--mist);font-variant-numeric:tabular-nums;white-space:nowrap}
+#nvPdf{text-decoration:none;color:var(--ivory);border-color:var(--line2)}
+#nvF{flex:1;width:100%;border:0;background:#fff}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:30;background:var(--ivory);color:var(--atl);font-size:13.5px;font-weight:500;padding:12px 18px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:.25s;max-width:88vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="sign" viewBox="4 4 114 114"><path fill="#F3F0E8" d="M100.94 30.59A51.6 51.6 0 1 1 91.41 21.06L88.37 25.03A46.6 46.6 0 1 0 96.97 33.63Z"/><path fill="#F3F0E8" d="M60 53Q63.6 38.75 60 24.5Q56.4 38.75 60 53ZM60 71Q56.4 85.25 60 99.5Q63.6 85.25 60 71ZM51 62Q36.75 58.4 22.5 62Q36.75 65.6 51 62ZM69 62Q83.25 65.6 97.5 62Q83.25 58.4 69 62ZM53.64 55.64Q49.53 47.01 40.91 42.91Q45.01 51.53 53.64 55.64ZM53.64 68.36Q45.01 72.47 40.91 81.09Q49.53 76.99 53.64 68.36ZM66.36 68.36Q70.47 76.99 79.09 81.09Q74.99 72.47 66.36 68.36Z"/><path fill="#C8A575" d="M66.36 55.64Q89.63 37.89 107.38 14.62Q84.11 32.37 66.36 55.64Z"/><circle cx="111.76" cy="10.24" r="2.6" fill="#C8A575"/></symbol>
+<symbol id="i-dial" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13l4-4M10 2h4"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</defs></svg>
+
+<div id="app">
+  <header class="top">
+    <div class="brand"><svg><use href="#sign"/></svg>Сольфеджио</div>
+    <button class="icb" id="setBtn" aria-label="Настройки"><svg class="ic"><use href="#i-set"/></svg></button>
+  </header>
+  <main class="view" id="v-ses"></main>
+  <main class="view" id="v-prog" hidden></main>
+  <main class="view" id="v-log" hidden></main>
+  <nav class="nav">
+    <button data-tab="ses" class="on"><svg class="ic"><use href="#i-dial"/></svg>Занятие</button>
+    <button data-tab="prog"><svg class="ic"><use href="#i-list"/></svg>Программа</button>
+    <button data-tab="log"><svg class="ic"><use href="#i-cal"/></svg>Журнал</button>
+  </nav>
+</div>
+<div id="ov" hidden><div class="dim"></div><div class="sheet" role="dialog"></div></div>
+<div id="nv" hidden>
+  <div class="nvh">
+    <button class="icb" id="nvX" aria-label="Закрыть ноты"><svg class="ic"><use href="#i-x"/></svg></button>
+    <div class="nvt"><b id="nvTitle"></b><span id="nvT"></span></div>
+    <a class="tag" id="nvPdf" target="_blank" rel="noopener">PDF</a>
+  </div>
+  <iframe id="nvF" title="Ноты"></iframe>
+</div>
+<div id="toast" role="status"></div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+
+<script>
+"use strict";
+const VERSION = "1.2";
+/* ---------- Программа (номера как в PDF) ---------- */
+const LEVELS = [
+ [1,"Секунды",[["1.1","Секунды по хроматизму — базовое упражнение"],["1.2","Альтернатива 2б / 2м"],["1.3","Мешающий звуковой фактор на секундах"],["1.4","Переключение регистра на секунде — 8 моделей"],["1.5","Комбинаторика — гаммы из заданных интервалов"],["1.6","Тест уровня 1",1]]],
+ [2,"Терции",[["2.1","Терции — базовое упражнение"],["2.2","Связки терций и секунд"],["2.3","Превращение интервалов"],["2.4","Альтернатива и МЗФ на терциях"],["2.5","Переключение терций — 8 моделей"],["2.6","Комбинаторика с терциями"],["2.7","Формула 3-2-1 с колебаниями"],["2.8","Смешение с секундами и тест уровня 2",1]]],
+ [3,"Кварта и квинта",[["3.1","Чистая кварта — базовое упражнение"],["3.2","Лесенка на ч4 вниз"],["3.3","Чистая квинта — базовое упражнение"],["3.4","Поём ч5 на ч4 и наоборот"],["3.5","Альтернатива ч4 / ч5"],["3.6","Интервальная цепочка (20.01.2025)"],["3.7","Смешение и тест уровня 3",1]]],
+ [4,"Тритон и октава",[["4.1","Тритон с целотоновой гаммой"],["4.2","Тритон в ладу — с разрешением"],["4.3","Октава — слепые зоны"],["4.4","Адаптация к смене регистра"],["4.5","Полутон снизу и тон сверху к октаве"],["4.6","Смешение и тест уровня 4",1]]],
+ [5,"Сексты",[["5.1","Сексты — базовое упражнение"],["5.2","Секста как обращение терции"],["5.3","Альтернатива 6б / 6м"],["5.4","Превращение секст"],["5.5","Мешающий звуковой фактор на секстах"],["5.6","Сексты в ладу"],["5.7","Смешение и тест уровня 5",1]]],
+ [6,"Септимы",[["6.1","Септимы от октавы — базовое упражнение"],["6.2","Септима через квинту"],["6.3","Септима как переключение секунды"],["6.4","Альтернатива 7м / 7б"],["6.5","Мешающий звуковой фактор на септимах"],["6.6","Малая септима в D7 — с разрешением"],["6.7","Все интервалы — смешение и итоговый тест",1]]],
+ [7,"Аккорды и обращения",[["7.1","Трезвучия от звука"],["7.2","Золотой ход и его обращение"],["7.3","D7 в быстром темпе с разрешением"],["7.4","I и III в басу: T53 или T6"],["7.5","T6 и t6 с активацией III"],["7.6","T64 и t64 с активацией V"],["7.7","Тест уровня 7",1]]],
+ [8,"Ступени лада",[["8.1","II ступень — базовое упражнение"],["8.2","II ступень в мелодии, середине и басу"],["8.3","Техника взятия II на любом трезвучии"],["8.4","VII ступень и чередование со II"],["8.5","III и I ступени"],["8.6","V ступень; I и V в разных регистрах"],["8.7","Тест уровня 8",1]]],
+ [9,"Слух в ладу",[["9.1","Настройки со смещением"],["9.2","Алгоритмический диктант — одноголосный"],["9.3","Диктант со смещением баса"],["9.4","«Гори, фонарь»"],["9.5","Контроль по таймеру и разбор ошибки"]]],
+];
+const STG = [["Э1","хроматизм"],["Э2","трек"],["Э3","от звука"],["Тест","10 заданий"]];
+const EX = [], EXI = {};
+for (const [n, name, list] of LEVELS) for (const [id, nm, t] of list) { const e = {id, name: nm, lv: n, lvName: name, t: !!t}; EXI[id] = EX.length; EX.push(e); }
+const ex = id => EX[EXI[id]] || EX[0];
+const stagesOf = e => e.t ? [3] : [0, 1, 2, 3];
+const PAIRS = EX.flatMap(e => stagesOf(e).map(st => [e.id, st]));
+
+/* ---------- Данные ---------- */
+const KEY = "voxx-solfeggio-v1";
+const DEF = {v:1, set:{work:25, brk:5, long:15, goal:4, sound:true, vibe:true, vol:.7, sndWork:"bell", sndBreak:"rooster", clef:"bass"}, cur:{ex:"1.1", st:0}, closed:{}, rev:{}, ses:[],
+  tm:{ph:"idle", start:0, paused:0, acc:0, dur:0}, pend:null, backup:0, created:Date.now()};
+const clone = o => JSON.parse(JSON.stringify(o));
+function merge(s) {
+  const d = clone(DEF);
+  const r = Object.assign(d, s, {set:Object.assign(d.set, s.set || {}), tm:Object.assign(d.tm, s.tm || {})});
+  if (!Array.isArray(r.ses)) r.ses = [];
+  if (!(r.cur && r.cur.ex in EXI)) r.cur = {ex:"1.1", st:0};
+  return r;
+}
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return merge(s); } catch (e) {} return clone(DEF); }
+let S = load();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast("Не удалось сохранить данные"); } }
+
+/* ---------- Утилиты ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const now = () => Date.now();
+const DAY = 86400000;
+const dkey = ts => { const d = new Date(ts); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+const startOfDay = ts => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const mmss = ms => { const s = Math.ceil(ms / 1000); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+const hhmm = ts => new Date(ts).toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"});
+const plural = (n, f) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? f[2] : b > 1 && b < 5 ? f[1] : b === 1 ? f[0] : f[2]; };
+const mins = ms => Math.max(1, Math.round(ms / 60000));
+const stName = st => STG[st][0];
+let toastT;
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 3200); }
+
+/* ---------- Прогресс ---------- */
+const isClosed = (id, st) => !!(S.closed[id] && S.closed[id][st]);
+function setClosed(id, st, v) { S.closed[id] = S.closed[id] || {}; if (v) S.closed[id][st] = now(); else delete S.closed[id][st]; }
+const exDone = e => stagesOf(e).every(st => isClosed(e.id, st));
+const sesOf = (id, st) => S.ses.filter(s => s.ex === id && (st === undefined || s.st === st));
+const isBad = s => s.st === 3 ? s.e != null && s.e >= 2 : s.r === 2;
+const isRated = s => s.st === 3 ? s.e != null : s.r != null;
+const resText = s => s.st === 3 ? (s.e == null ? "без оценки" : s.e + " " + plural(s.e, ["ошибка","ошибки","ошибок"]) + " из 10")
+  : ["чисто","1 ошибка","2+ ошибок"][s.r] || "без оценки";
+const resDot = s => !isRated(s) ? "rn" : s.st === 3 ? (s.e === 0 ? "r0" : s.e === 1 ? "r1" : "r2") : "r" + s.r;
+function pipCls(e, st) {
+  if (isClosed(e.id, st)) return "d";
+  if (S.cur.ex === e.id && S.cur.st === st) return "c";
+  return sesOf(e.id, st).length ? "h" : "";
+}
+function nextPair(skipId, skipSt) { return PAIRS.find(([id, st]) => !isClosed(id, st) && !(id === skipId && st === skipSt)); }
+function advanceCur() {
+  const e = ex(S.cur.ex);
+  const st = stagesOf(e).find(st => !isClosed(e.id, st));
+  if (st !== undefined) { S.cur.st = st; return; }
+  const p = PAIRS.slice(PAIRS.findIndex(([id]) => id === e.id)).find(([id, st]) => !isClosed(id, st)) || nextPair();
+  if (p) S.cur = {ex:p[0], st:p[1]};
+}
+const todaySes = () => { const t = startOfDay(now()); return S.ses.filter(s => s.ts >= t); };
+const fullToday = () => todaySes().filter(s => s.full).length;
+function streak() {
+  const days = new Set(S.ses.filter(s => s.full).map(s => dkey(s.ts)));
+  let d = startOfDay(now()), n = 0;
+  if (!days.has(dkey(d))) d -= DAY;
+  while (days.has(dkey(d))) { n++; d = startOfDay(d - DAY / 2); }
+  return n;
+}
+
+/* ---------- Звук, вибрация, экран ---------- */
+/* Звуки синтезируются в телефоне — без файлов, работают офлайн */
+let AC = null, MASTER = null, BUS = null;
+function unlockAudio() {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === "suspended") AC.resume();
+    if (!MASTER) {
+      const comp = AC.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4;
+      MASTER = AC.createGain(); MASTER.connect(comp).connect(AC.destination);
+    }
+  } catch (e) {}
+}
+document.addEventListener("pointerdown", unlockAudio, {passive:true});
+const MIDI = n => 440 * Math.pow(2, (n - 69) / 12);
+function env(g, t, a, peak, d) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(peak, .0002), t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+function osc(type, f, t, d, peak, a = .005) {
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+  env(g, t, a, peak, d); o.connect(g).connect(BUS); o.start(t); o.stop(t + a + d + .05); return o;
+}
+function bell(f, t, d, peak, ratios = [[1, 1], [2.76, .35], [5.4, .12]]) { ratios.forEach(([m, g], i) => osc("sine", f * m, t, d / (1 + i * .5), peak * g, .004)); }
+function noise(t, d, peak, f = 3000, q = 1, type = "bandpass") {
+  const len = Math.ceil(AC.sampleRate * (d + .05)), b = AC.createBuffer(1, len, AC.sampleRate), x = b.getChannelData(0);
+  for (let i = 0; i < len; i++) x[i] = Math.random() * 2 - 1;
+  const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = b; fl.type = type; fl.frequency.value = f; fl.Q.value = q; env(g, t, .003, peak, d);
+  s.connect(fl).connect(g).connect(BUS); s.start(t); s.stop(t + d + .05);
+}
+const pluck = (f, t, d, p) => { osc("triangle", f, t, d, p, .003); osc("sine", f * 2, t, d * .4, p * .3, .003); };
+const piano = (f, t, d, p) => { osc("triangle", f, t, d, p, .004); osc("sine", f * 2.001, t, d * .5, p * .35, .004); osc("sine", f * 3, t, d * .25, p * .12, .004); };
+function brass(f, t, d, p) {
+  const o = AC.createOscillator(), fl = AC.createBiquadFilter(), g = AC.createGain();
+  o.type = "sawtooth"; o.frequency.setValueAtTime(f, t); fl.type = "lowpass"; fl.Q.value = 2;
+  fl.frequency.setValueAtTime(500, t); fl.frequency.linearRampToValueAtTime(2600, t + .06); fl.frequency.linearRampToValueAtTime(1400, t + d);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(p, t + .04); g.gain.setValueAtTime(p, t + d - .05); g.gain.exponentialRampToValueAtTime(.0001, t + d + .08);
+  o.connect(fl).connect(g).connect(BUS); o.start(t); o.stop(t + d + .1);
+}
+// Голос с формантами (петух)
+function voice(t, sylls, vib) {
+  const o = AC.createOscillator(), amp = AC.createGain(), f1 = AC.createBiquadFilter(), f2 = AC.createBiquadFilter(), mix = AC.createGain();
+  o.type = "sawtooth"; [f1, f2].forEach(f => { f.type = "bandpass"; f.Q.value = 5; }); mix.gain.value = 1.6;
+  o.connect(f1); o.connect(f2); f1.connect(amp); f2.connect(amp); amp.connect(mix).connect(BUS);
+  amp.gain.setValueAtTime(.0001, t);
+  for (const [s, d, fa, fb, F1, F2, fc] of sylls) {
+    const a = t + s;
+    o.frequency.setValueAtTime(fa, a);
+    if (fc) { o.frequency.linearRampToValueAtTime(fb, a + d * .35); o.frequency.linearRampToValueAtTime(fc, a + d); }
+    else o.frequency.linearRampToValueAtTime(fb, a + d);
+    f1.frequency.setValueAtTime(F1, a); f2.frequency.setValueAtTime(F2, a);
+    amp.gain.setValueAtTime(.0001, a); amp.gain.exponentialRampToValueAtTime(.5, a + .02);
+    amp.gain.setValueAtTime(.5, a + d - .04); amp.gain.exponentialRampToValueAtTime(.0001, a + d);
+    noise(a - .015, .03, .25, 2500, 1.5);
+  }
+  if (vib) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = 9; lg.gain.value = vib[1]; l.connect(lg).connect(o.frequency); l.start(t + vib[0]); l.stop(t + 3); }
+  const end = Math.max(...sylls.map(s => s[0] + s[1]));
+  o.start(t); o.stop(t + end + .1);
+}
+const SOUNDS = [
+  ["bell", "Колокольчик", t => { bell(784, t, 2.6, .3); bell(659.25, t + .55, 2.6, .3); }],
+  ["church", "Колокол", t => { for (let i = 0; i < 3; i++) bell(196, t + i * 1.5, 4.5, .35, [[.5, .45], [1, 1], [1.19, .55], [1.5, .35], [2, .45], [2.5, .2], [3, .12]]); }],
+  ["doorbell", "Динь-дон", t => { bell(659.25, t, 1.6, .45, [[1, 1], [3, .08]]); bell(523.25, t + .6, 2.4, .45, [[1, 1], [3, .08]]); }],
+  ["school", "Школьный звонок", t => { for (let x = 0; x < 2.4; x += .045) bell(1650, t + x, .16, .14, [[1, 1], [2.3, .4]]); }],
+  ["alarm", "Механический будильник", t => { for (let b = 0; b < 3; b++) for (let x = 0, k = 0; x < .75; x += .036, k++) bell(k % 2 ? 2600 : 2350, t + b * 1.1 + x, .12, .13, [[1, 1], [2.1, .3]]); }],
+  ["digital", "Цифровой будильник", t => { for (let g = 0; g < 3; g++) for (let i = 0; i < 4; i++) osc("square", 2048, t + g * .75 + i * .12, .06, .07, .002); }],
+  ["rooster", "Петух — кукареку", t => voice(t, [
+      [0, .13, 560, 600, 380, 900], [.19, .15, 660, 720, 800, 1250], [.40, .16, 760, 800, 560, 1750], [.62, .85, 820, 1000, 380, 950, 720]
+    ], [.8, 30])],
+  ["cuckoo", "Кукушка", t => { for (let i = 0; i < 3; i++) { const a = t + i * .9; osc("sine", 659.25, a, .32, .42, .03); osc("sine", 523.25, a + .32, .45, .42, .03); } }],
+  ["birds", "Птицы", t => { for (let i = 0; i < 14; i++) {
+      const a = t + i * .12 + (i > 6 ? .45 : 0) + Math.random() * .03, o = osc("sine", 3000 + Math.random() * 600, a, .07, .16, .004);
+      o.frequency.exponentialRampToValueAtTime(4300 + Math.random() * 900, a + .06); } }],
+  ["fork", "Камертон ля", t => { osc("sine", 440, t, 3.6, .45, .015); osc("sine", 440 * 6.25, t, .12, .04, .002); }],
+  ["gong", "Гонг", t => { bell(98, t, 6, .5, [[1, 1], [1.48, .6], [2.03, .5], [2.6, .35], [3.2, .25], [4.1, .15]]); noise(t, .4, .12, 400, .7, "lowpass"); }],
+  ["bowl", "Поющая чаша", t => { [[523, 1], [526, .8], [1435, .35], [1441, .3]].forEach(([f, g]) => osc("sine", f, t, 7, .3 * g, .25)); }],
+  ["xylo", "Ксилофон", t => { [84, 88, 91, 96, 91, 96].forEach((n, i) => { const a = t + i * .14; osc("sine", MIDI(n), a, .4, .35, .002); osc("sine", MIDI(n) * 3.93, a, .07, .1, .001); }); }],
+  ["harp", "Арфа", t => { [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 81, 83, 84].forEach((n, i) => pluck(MIDI(n), t + i * .065, 1.8, .2)); }],
+  ["fanfare", "Фанфара", t => { [[67, 0, .12], [67, .14, .12], [67, .28, .12], [72, .42, .45], [76, .95, .2], [79, 1.2, .2], [84, 1.45, .9]].forEach(([n, a, d]) => brass(MIDI(n), t + a, d, .22)); }],
+  ["chimes", "Куранты", t => { [76, 72, 74, 67, 67, 74, 76, 72].forEach((n, i) => bell(MIDI(n), t + i * .55 + (i > 3 ? .45 : 0), 2.4, .3, [[1, 1], [2, .35], [3, .15], [4.2, .08]])); }],
+  ["musicbox", "Музыкальная шкатулка", t => { [84, 88, 91, 88, 89, 86, 83, 84, 79, 84].forEach((n, i) => { const a = t + i * .2; osc("sine", MIDI(n), a, .9, .22, .002); osc("sine", MIDI(n) * 4, a, .15, .05, .001); }); }],
+  ["scale", "Гамма до мажор", t => { [60, 62, 64, 65, 67, 69, 71, 72].forEach((n, i) => piano(MIDI(n), t + i * .22, i === 7 ? 1.6 : .5, .26)); }],
+  ["cadence", "Каденция T — D7 — T", t => { [[60, 64, 67, 72], [59, 62, 65, 67], [60, 64, 67, 72]].forEach((ch, i) => ch.forEach(n => piano(MIDI(n), t + i * .65, i === 2 ? 2 : .7, .14))); }],
+  ["ship", "Рында", t => { [0, .3, 1.1, 1.4].forEach(a => bell(1046.5, t + a, 2.4, .32, [[1, 1], [2, .45], [3, .22], [4.2, .12], [5.4, .06]])); }],
+];
+const SND = Object.fromEntries(SOUNDS.map(s => [s[0], s]));
+function playSound(id) {
+  unlockAudio(); if (!AC) return;
+  if (BUS) { const old = BUS; old.gain.setTargetAtTime(0, AC.currentTime, .03); setTimeout(() => old.disconnect(), 300); }
+  BUS = AC.createGain(); BUS.gain.value = S.set.vol; BUS.connect(MASTER);
+  (SND[id] || SOUNDS[0])[2](AC.currentTime + .06);
+}
+function ring(kind) {
+  if (S.set.vibe && navigator.vibrate) navigator.vibrate([220, 120, 220]);
+  if (!S.set.sound || !AC) return;
+  playSound(kind === "break" ? S.set.sndBreak : S.set.sndWork);
+}
+let WL = null;
+async function wake(on) {
+  try {
+    if (on && !WL && "wakeLock" in navigator && document.visibilityState === "visible") { WL = await navigator.wakeLock.request("screen"); WL.addEventListener("release", () => { WL = null; }); }
+    else if (!on && WL) { const w = WL; WL = null; await w.release(); }
+  } catch (e) {}
+}
+let persisted = false;
+function persist() { if (persisted) return; persisted = true; try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {} }
+
+/* ---------- Таймер (по отметкам времени) ---------- */
+const T = () => S.tm;
+const elapsed = () => T().ph === "idle" ? 0 : (T().paused || now()) - T().start - T().acc;
+const remain = () => Math.max(0, T().dur - elapsed());
+function startWork() {
+  unlockAudio(); persist();
+  Object.assign(S.tm, {ph:"work", start:now(), paused:0, acc:0, dur:S.set.work * 60000});
+  save(); wake(true); renderSes();
+}
+function startBreak(long) {
+  Object.assign(S.tm, {ph:"break", start:now(), paused:0, acc:0, dur:(long ? S.set.long : S.set.brk) * 60000, long:!!long});
+  save(); wake(true); renderSes();
+}
+function togglePause() {
+  const t = T();
+  if (t.paused) { t.acc += now() - t.paused; t.paused = 0; wake(true); } else { t.paused = now(); wake(false); }
+  save(); renderSes();
+}
+function finishWork(early) {
+  const t = T(), el = early ? elapsed() : t.dur, end = early ? now() : t.start + t.acc + t.dur;
+  S.pend = {ex:S.cur.ex, st:S.cur.st, ms:el, end, late:!early && now() - end > 90000};
+  t.ph = "idle"; t.paused = 0; save(); wake(false);
+  if (!early && !S.pend.late) ring("work");
+  renderSes(); openReport();
+}
+function tick() {
+  const t = T();
+  if (t.ph !== "idle" && !t.paused && remain() <= 0) {
+    if (t.ph === "work") return finishWork(false);
+    const late = now() - (t.start + t.acc + t.dur) > 90000;
+    t.ph = "idle"; save(); wake(false); renderSes();
+    if (!late) { ring("break"); toast("Отдых окончен — можно начинать"); }
+    return;
+  }
+  updDial();
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") { tick(); if (T().ph !== "idle" && !T().paused) wake(true); }
+});
+
+/* ---------- Экран «Занятие» ---------- */
+const R = 128, CIRC = 2 * Math.PI * R;
+function updDial() {
+  const tt = $("#tt"); if (!tt) return;
+  const t = T(), ph = t.ph;
+  const rem = ph === "idle" ? S.set.work * 60000 : remain();
+  tt.textContent = mmss(rem);
+  const p = ph === "idle" ? 0 : Math.min(1, elapsed() / t.dur);
+  const arc = $("#arc"), dot = $("#dot");
+  arc.setAttribute("stroke-dashoffset", (CIRC * (1 - p)).toFixed(1));
+  arc.setAttribute("stroke", ph === "break" ? "#D6E5E8" : "#C8A575");
+  const a = (p * 360 - 90) * Math.PI / 180;
+  dot.setAttribute("cx", (143 + R * Math.cos(a)).toFixed(1)); dot.setAttribute("cy", (143 + R * Math.sin(a)).toFixed(1));
+  dot.setAttribute("fill", ph === "break" ? "#D6E5E8" : "#C8A575");
+  dot.style.display = p > 0 ? "" : "none";
+  const nt = $("#nvT"); if (nt) nt.textContent = ph === "idle" ? "" : (t.paused ? "пауза " : ph === "break" ? "отдых " : "") + mmss(rem);
+  document.title = ph === "idle" ? "Сольфеджио VOXX" : mmss(rem) + (ph === "break" ? " · отдых" : " · занятие");
+}
+function renderSes() {
+  const v = $("#v-ses"), e = ex(S.cur.ex), t = T(), ph = t.ph, goal = S.set.goal, done = fullToday();
+  const n = done + 1;
+  const label = ph === "work" ? (t.paused ? "Пауза · подход " + n : "Подход " + n + " из " + goal)
+    : ph === "break" ? (t.long ? "Большой отдых" : "Отдых") : "Готов · подход " + n;
+  const seg = stagesOf(e).map(st => `<button data-st="${st}" class="${S.cur.st === st ? "on" : ""} ${isClosed(e.id, st) ? "cl" : ""}">${STG[st][0]}<small>${STG[st][1]}</small></button>`).join("");
+  const b1 = ph === "idle" ? `<svg width="14" height="16" viewBox="0 0 14 16"><path d="M2 1.5v13L13 8z" fill="#2F5F6B"/></svg>Старт`
+    : ph === "break" ? "Пропустить"
+    : t.paused ? `<svg width="14" height="16" viewBox="0 0 14 16"><path d="M2 1.5v13L13 8z" fill="#2F5F6B"/></svg>Продолжить`
+    : `<svg width="14" height="16" viewBox="0 0 14 16"><rect x="1" y="1" width="4" height="14" rx="1" fill="#2F5F6B"/><rect x="9" y="1" width="4" height="14" rx="1" fill="#2F5F6B"/></svg>Пауза`;
+  const dots = Array.from({length:Math.min(goal, 8)}, (_, i) => `<i class="${i < done ? "f" : i === done && ph === "work" ? "n" : ""}"></i>`).join("");
+  const np = nextPair(S.cur.ex, S.cur.st);
+  const sk = streak();
+  v.innerHTML = `
+    <button class="ex" id="exBtn"><div><small>Уровень ${e.lv} · ${esc(e.lvName)}</small><b>${esc(e.id + " " + e.name)}</b></div><svg class="ic"><use href="#i-chev"/></svg></button>
+    <div class="seg ${e.t ? "one" : ""}">${seg}</div>
+    <button class="nbtn" id="bNotes" ${hasNotes(e.id) ? "" : "disabled"}><svg class="ic"><use href="#i-note"/></svg>${hasNotes(e.id) ? "Ноты · " + e.id : "Нот к этому упражнению нет"}</button>
+    <div class="dial">
+      <svg viewBox="0 0 286 286">
+        <circle cx="143" cy="143" r="128" fill="none" stroke="rgba(243,240,232,.14)" stroke-width="1.5"/>
+        <g stroke="rgba(243,240,232,.35)" stroke-width="1.2"><line x1="143" y1="4" x2="143" y2="14"/><line x1="282" y1="143" x2="272" y2="143"/><line x1="143" y1="282" x2="143" y2="272"/><line x1="4" y1="143" x2="14" y2="143"/></g>
+        <circle id="arc" cx="143" cy="143" r="128" fill="none" stroke="#C8A575" stroke-width="3" stroke-linecap="round" stroke-dasharray="${CIRC.toFixed(1)}" stroke-dashoffset="${CIRC.toFixed(1)}" transform="rotate(-90 143 143)"/>
+        <circle id="dot" cx="143" cy="15" r="5" fill="#C8A575" style="display:none"/>
+        <circle cx="143" cy="143" r="112" fill="none" stroke="rgba(243,240,232,.06)" stroke-width="1"/>
+      </svg>
+      <div class="c"><div class="t" id="tt"></div><div class="l">${esc(label)}</div></div>
+    </div>
+    <div class="btns">
+      <button class="b2" id="bReset" aria-label="Сбросить" ${ph === "work" ? "" : "disabled"}><svg class="ic"><use href="#i-reset"/></svg></button>
+      <button class="b1" id="bMain">${b1}</button>
+      <button class="b2" id="bDone" aria-label="Отметить сейчас" ${ph === "work" ? "" : "disabled"}><svg class="ic"><use href="#i-check"/></svg></button>
+    </div>
+    <div class="today">
+      <div><div class="k">Сегодня</div><div class="dots">${dots}<span>${done} из ${goal}</span></div></div>
+      <div style="text-align:right"><div class="k">Серия</div><div class="v">${sk} ${plural(sk, ["день","дня","дней"])}</div></div>
+    </div>
+    ${np ? `<button class="next" id="bNext"><span>Дальше: <b>${esc(np[0] + " " + ex(np[0]).name.split(" — ")[0] + " · " + stName(np[1]))}</b></span><svg class="ic"><use href="#i-chev"/></svg></button>` : `<div class="next">Вся программа закрыта</div>`}
+    ${done >= goal ? `<div class="motto">Голос — это навык. И его нужно развивать.</div>` : ""}`;
+  updDial();
+  $("#exBtn").onclick = () => openExercise(e.id);
+  $("#bNotes").onclick = () => openNotes(e.id);
+  v.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
+    if (T().ph === "work") return toast("Сначала закончите подход");
+    S.cur.st = +b.dataset.st; save(); renderSes();
+  });
+  $("#bMain").onclick = () => { const ph = T().ph; if (ph === "idle") startWork(); else if (ph === "break") { T().ph = "idle"; save(); wake(false); renderSes(); } else togglePause(); };
+  $("#bReset").onclick = () => { if (confirm("Сбросить подход? Время не сохранится.")) { T().ph = "idle"; save(); wake(false); renderSes(); } };
+  $("#bDone").onclick = () => finishWork(true);
+  const bn = $("#bNext"); if (bn) bn.onclick = () => {
+    if (T().ph === "work") return toast("Сначала закончите подход");
+    S.cur = {ex:np[0], st:np[1]}; save(); renderSes();
+  };
+}
+
+/* ---------- Листы ---------- */
+let onClose = null;
+function openSheet(html, mount, closable = true) {
+  const ov = $("#ov"), sh = ov.querySelector(".sheet");
+  sh.innerHTML = `<div class="grab"></div>` + html; ov.hidden = false; sh.scrollTop = 0;
+  ov.querySelector(".dim").onclick = closable ? closeSheet : null;
+  mount && mount(sh);
+}
+function closeSheet() { $("#ov").hidden = true; const f = onClose; onClose = null; f && f(); }
+
+/* Итог подхода */
+function openReport() {
+  const p = S.pend; if (!p) return;
+  const e = ex(p.ex), test = p.st === 3, full = p.ms >= 0.8 * S.set.work * 60000;
+  const prev = sesOf(p.ex, p.st).slice(-1)[0];
+  const st = {r:null, e:null, chk:false, touched:false};
+  const html = `
+    <div class="ttl" style="font-size:30px">Что <em>сделано</em>?</div>
+    <div class="sub">${esc(e.id + " " + e.name.split(" — ")[0])} · ${STG[p.st][0]} ${STG[p.st][1]} · ${mins(p.ms)} мин</div>
+    ${p.late ? `<div class="warn">Подход закончился в ${hhmm(p.end)}.</div>` : ""}
+    ${!full ? `<div class="warn">Меньше 80% времени — подход сохранится с фактическими минутами, но не войдёт в цель дня и серию.</div>` : ""}
+    <div class="lbl">${test ? "Ошибок из 10" : "Результат"}</div>
+    ${test ? `<div class="res err">${Array.from({length:11}, (_, i) => `<button data-e="${i}">${i}</button>`).join("")}</div>`
+      : `<div class="res"><button data-r="0">Чисто<small>без ошибок</small></button><button data-r="1">1 ошибка<small>почти</small></button><button data-r="2">2+<small>повторить</small></button></div>`}
+    ${test ? `<div class="info" id="tInfo">Тест закрывается сам, если ошибок не больше одной.</div>`
+      : `<button class="chk" id="chk"><span class="box"><svg width="13" height="11" viewBox="0 0 13 11"><path d="M1 5.5l3.5 3.5L12 1.5" stroke="#2F5F6B" stroke-width="2" fill="none"/></svg></span>
+         <span><b>Этап пройден</b><p id="hint">Отметьте, когда этап получается уверенно.</p></span></button>`}
+    <div class="lbl">Заметка</div>
+    <input class="note" id="note" maxlength="200" placeholder="например: ч4↓ путаю с 3б" autocomplete="off">
+    <button class="sbtn" id="sv1">Сохранить · отдых ${breakLen()}:00</button>
+    <button class="sbtn2" id="sv2">Сохранить без отдыха</button>
+    <button class="skip" id="sv0">Не засчитывать подход</button>`;
+  openSheet(html, sh => {
+    const sync = () => {
+      sh.querySelectorAll("[data-r]").forEach(b => b.classList.toggle("on", +b.dataset.r === st.r));
+      sh.querySelectorAll("[data-e]").forEach(b => b.classList.toggle("on", +b.dataset.e === st.e));
+      const c = sh.querySelector("#chk");
+      if (c) {
+        c.classList.toggle("on", st.chk);
+        sh.querySelector("#hint").textContent = st.r === 0 && prev && prev.r === 0 ? "Два последних подхода — чисто. Можно закрывать " + STG[p.st][0] + "."
+          : isClosed(p.ex, p.st) ? "Этап уже закрыт." : "Отметьте, когда этап получается уверенно.";
+      }
+      const ti = sh.querySelector("#tInfo");
+      if (ti) ti.textContent = st.e == null ? "Тест закрывается сам, если ошибок не больше одной."
+        : st.e <= 1 ? "Не больше одной ошибки — тест зачтён, этап закроется." : "Больше одной ошибки — тест не зачтён, повторите позже.";
+    };
+    sh.querySelectorAll("[data-r]").forEach(b => b.onclick = () => {
+      st.r = +b.dataset.r;
+      if (!st.touched) st.chk = st.r === 0 && !!prev && prev.r === 0;
+      sync();
+    });
+    sh.querySelectorAll("[data-e]").forEach(b => b.onclick = () => { st.e = +b.dataset.e; sync(); });
+    const c = sh.querySelector("#chk"); if (c) c.onclick = () => { st.chk = !st.chk; st.touched = true; sync(); };
+    sh.querySelector("#sv1").onclick = () => saveReport(st, true);
+    sh.querySelector("#sv2").onclick = () => saveReport(st, false);
+    sh.querySelector("#sv0").onclick = () => { if (confirm("Не записывать этот подход?")) { S.pend = null; save(); closeSheet(); renderSes(); } };
+    sync();
+  }, false);
+}
+function breakLen() { const c = fullToday() + (S.pend && S.pend.ms >= 0.8 * S.set.work * 60000 ? 1 : 0); return c > 0 && c % 4 === 0 ? S.set.long : S.set.brk; }
+function saveReport(st, withBreak) {
+  const p = S.pend; if (!p) return;
+  const e = ex(p.ex), test = p.st === 3, wasDone = exDone(e), before = fullToday();
+  const brk = breakLen();
+  const s = {id:now(), ts:p.end, ex:p.ex, st:p.st, ms:Math.round(p.ms), full:p.ms >= 0.8 * S.set.work * 60000,
+             r:test ? null : st.r, e:test ? st.e : null, note:$("#note").value.trim().slice(0, 200)};
+  S.ses.push(s);
+  if (wasDone) S.rev[e.id] = (S.rev[e.id] || 0) + 1;
+  const close = test ? st.e != null && st.e <= 1 : st.chk;
+  let msg = "Подход сохранён";
+  if (close && !isClosed(p.ex, p.st)) {
+    setClosed(p.ex, p.st, true); msg = STG[p.st][0] + " закрыт · " + e.id;
+    if (S.cur.ex === p.ex && S.cur.st === p.st) advanceCur();
+  }
+  S.pend = null; save(); closeSheet();
+  if (withBreak) startBreak(brk === S.set.long && S.set.long !== S.set.brk); else renderSes();
+  if (before < S.set.goal && fullToday() >= S.set.goal) msg = "Цель дня выполнена. Голос — это навык.";
+  toast(msg);
+}
+
+/* Карточка упражнения */
+function openExercise(id) {
+  const e = ex(id);
+  const draw = () => {
+    const all = sesOf(id), minsAll = Math.round(all.reduce((a, s) => a + s.ms, 0) / 60000);
+    const rows = stagesOf(e).map(st => {
+      const ss = sesOf(id, st), c = isClosed(id, st);
+      const info = c ? "закрыт " + new Date(S.closed[id][st]).toLocaleDateString("ru-RU", {day:"numeric", month:"long"})
+        : ss.length ? ss.length + " " + plural(ss.length, ["подход","подхода","подходов"]) + " · не закрыт" : "не начат";
+      return `<div class="srow"><div><b>${STG[st][0]} · ${STG[st][1]}</b><p>${esc(info)}</p></div><button class="tag ${c ? "on" : ""}" data-t="${st}">${c ? "Открыть" : "Закрыть"}</button></div>`;
+    }).join("");
+    const last = all.slice(-5).reverse().map(s => `<div class="log"><span class="tm">${new Date(s.ts).toLocaleDateString("ru-RU", {day:"2-digit", month:"2-digit"})}</span><div><b><i class="${resDot(s)}"></i>${STG[s.st][0]} · ${esc(resText(s))}</b><p>${mins(s.ms)} мин${s.note ? " · «" + esc(s.note) + "»" : ""}</p></div></div>`).join("");
+    openSheet(`
+      <div class="k">Уровень ${e.lv} · ${esc(e.lvName)}</div>
+      <div class="ttl" style="font-size:28px;margin-top:6px">${esc(e.id + " " + e.name)}</div>
+      <div class="sub">${all.length} ${plural(all.length, ["подход","подхода","подходов"])} · ${minsAll} мин всего</div>
+      <div class="lbl">Этапы</div>${rows}
+      ${last ? `<div class="lbl">Последние подходы</div>${last}` : ""}
+      <button class="sbtn" id="go">Заниматься этим</button>
+      ${hasNotes(id) ? `<button class="sbtn2" id="nt"><svg class="ic" style="margin-right:8px"><use href="#i-note"/></svg>Ноты</button>` : ""}`, sh => {
+      const nt = sh.querySelector("#nt"); if (nt) nt.onclick = () => openNotes(id);
+      sh.querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
+        const st = +b.dataset.t; setClosed(id, st, !isClosed(id, st)); save(); draw();
+      });
+      sh.querySelector("#go").onclick = () => {
+        if (T().ph === "work") return toast("Сначала закончите подход");
+        const st = stagesOf(e).find(st => !isClosed(id, st));
+        S.cur = {ex:id, st:st === undefined ? stagesOf(e).slice(-1)[0] : st}; save(); closeSheet(); go("ses");
+      };
+    });
+  };
+  onClose = () => render();
+  draw();
+}
+
+/* ---------- Экран «Программа» ---------- */
+let openLv = null;
+function renderProg() {
+  const v = $("#v-prog"), closedN = PAIRS.filter(([id, st]) => isClosed(id, st)).length;
+  if (openLv == null) openLv = ex(S.cur.ex).lv;
+  const lv = LEVELS.map(([n, name]) => {
+    const list = EX.filter(e => e.lv === n), pairs = PAIRS.filter(([id]) => ex(id).lv === n);
+    const c = pairs.filter(([id, st]) => isClosed(id, st)).length, open = openLv === n;
+    const rows = open ? `<div class="stg"><i>1</i><i>2</i><i>3</i><i>Т</i></div>` + list.map(e => `
+      <button class="exr ${S.cur.ex === e.id ? "cur" : ""}" data-ex="${e.id}"><span class="n">${e.id}</span><span class="nm">${esc(e.name)}</span>
+      <span class="pips">${[0, 1, 2, 3].map(st => `<i class="pip ${stagesOf(e).includes(st) ? pipCls(e, st) : "x"}"></i>`).join("")}</span></button>`).join("") : "";
+    return `<div class="lv"><button class="lv-h" data-lv="${n}"><b><small>${String(n).padStart(2, "0")}</small>${esc(name)}</b><span>${c} / ${pairs.length}</span></button>
+      <div class="bar"><i style="width:${Math.round(c / pairs.length * 100)}%"></i></div>${rows}</div>`;
+  }).join("");
+  v.innerHTML = `<div class="ttl">Программа</div>
+    <div class="tot"><span class="v">${closedN}</span><span class="sub" style="margin:0">из ${PAIRS.length} этапов закрыто</span></div>
+    <div class="bar"><i style="width:${(closedN / PAIRS.length * 100).toFixed(1)}%"></i></div>
+    <div class="legend"><span><i class="pip d"></i>закрыт</span><span><i class="pip h"></i>в работе</span><span><i class="pip c"></i>сейчас</span><span><i class="pip"></i>не начат</span></div>
+    <div>${lv}</div>`;
+  v.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { openLv = openLv === +b.dataset.lv ? 0 : +b.dataset.lv; renderProg(); });
+  v.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => openExercise(b.dataset.ex));
+}
+
+/* ---------- Экран «Журнал» ---------- */
+function repeatList() {
+  const out = [];
+  for (const e of EX) {
+    const rated = sesOf(e.id).filter(isRated).slice(-3);
+    if (rated.length >= 2 && rated.filter(isBad).length >= 2) {
+      const bad = rated.filter(isBad).slice(-1)[0];
+      out.push({e, st:bad.st, sub:rated.filter(isBad).length + " из " + rated.length + " последних — 2+ ошибок", tag:"ошибки"});
+      continue;
+    }
+    if (exDone(e)) {
+      const lastS = Math.max(0, ...sesOf(e.id).map(s => s.ts), ...Object.values(S.closed[e.id] || {}));
+      const days = Math.floor((now() - lastS) / DAY), need = [7, 14, 30][Math.min(S.rev[e.id] || 0, 2)];
+      if (days >= need) out.push({e, st:3, sub:"закрыто, не повторяли " + days + " " + plural(days, ["день","дня","дней"]), tag:days + " " + plural(days, ["день","дня","дней"])});
+    }
+  }
+  return out.slice(0, 6);
+}
+let calM = null, selDay = null;
+const MONTHS = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+function renderLog() {
+  const v = $("#v-log"), today = todaySes(), sk = streak(), t0 = startOfDay(now());
+  if (selDay == null) selDay = t0;
+  if (calM == null) { const d = new Date(t0); calM = new Date(d.getFullYear(), d.getMonth(), 1).getTime(); }
+  const month = S.ses.filter(s => s.ts >= now() - 30 * DAY).reduce((a, s) => a + s.ms, 0) / 3600000;
+  const byDay = {};
+  for (const s of S.ses) (byDay[dkey(s.ts)] = byDay[dkey(s.ts)] || []).push(s);
+  // Календарь месяца, неделя с понедельника
+  const m0 = new Date(calM), Y = m0.getFullYear(), M = m0.getMonth(), days = new Date(Y, M + 1, 0).getDate();
+  const lead = (m0.getDay() + 6) % 7;
+  let cells = "", mDays = 0, mMs = 0;
+  for (let i = 0; i < lead; i++) cells += `<i class="cd e"></i>`;
+  for (let d = 1; d <= days; d++) {
+    const ts = new Date(Y, M, d).getTime(), list = byDay[dkey(ts)] || [];
+    const ms = list.reduce((a, s) => a + s.ms, 0), m = ms / 60000, full = list.filter(s => s.full).length;
+    if (list.length) { mDays++; mMs += ms; }
+    const lvl = !list.length ? "" : m < 25 ? "a" : m < 50 ? "b" : m < 90 ? "c" : "d";
+    const dots = list.length ? `<span class="cdots">${"<b></b>".repeat(Math.min(full || 1, 4))}${full > 4 ? "<em>+</em>" : ""}</span>` : "";
+    cells += `<button class="cd ${lvl} ${ts === t0 ? "t" : ""} ${ts === selDay ? "s" : ""} ${ts > t0 ? "fu" : ""} ${full >= S.set.goal ? "g" : ""}" data-day="${ts}"><span class="dn">${d}</span>${dots}</button>`;
+  }
+  // Выбранный день
+  const sel = (byDay[dkey(selDay)] || []).slice().sort((a, b) => b.ts - a.ts);
+  const selMs = sel.reduce((a, s) => a + s.ms, 0), selFull = sel.filter(s => s.full).length;
+  const diff = Math.round((t0 - selDay) / DAY);
+  const selTitle = (diff === 0 ? "Сегодня, " : diff === 1 ? "Вчера, " : "") + new Date(selDay).toLocaleDateString("ru-RU", diff > 1 || diff < 0 ? {day:"numeric", month:"long", weekday:"long"} : {day:"numeric", month:"long"});
+  const log = sel.map(s => `<button class="log" data-id="${s.id}"><span class="tm">${hhmm(s.ts)}</span><div><b><i class="${resDot(s)}"></i>${esc(s.ex + " " + ex(s.ex).name.split(" — ")[0] + " · " + stName(s.st))}</b>
+      <p>${mins(s.ms)} мин · ${esc(resText(s))}${s.full ? "" : " · неполный"}${s.note ? " · «" + esc(s.note) + "»" : ""}</p></div></button>`).join("");
+  const reps = repeatList().map((r, i) => `<button class="rep" data-rep="${i}"><div>${esc(r.e.id + " " + r.e.name)}<small>${esc(r.sub)}</small></div><span class="tag">${esc(r.tag)}</span></button>`).join("");
+  const needBackup = S.ses.length >= 3 && now() - (S.backup || S.created) > 7 * DAY;
+  const hrs = x => x.toFixed(1).replace(".", ",").replace(",0", "");
+  v.innerHTML = `<div class="ttl">Журнал</div>
+    ${needBackup ? `<div class="banner"><span>Неделя без резервной копии</span><button class="tag on" id="bkNow">Сохранить</button></div>` : ""}
+    <div class="stats">
+      <div class="st"><div class="v">${today.filter(s => s.full).length}</div><div class="k">${plural(today.filter(s => s.full).length, ["подход","подхода","подходов"])} сегодня</div></div>
+      <div class="st"><div class="v">${sk}</div><div class="k">${plural(sk, ["день","дня","дней"])} подряд</div></div>
+      <div class="st"><div class="v">${hrs(month)}</div><div class="k">часов за 30 дней</div></div>
+    </div>
+    <div class="calh"><button class="icb cnav" id="cPrev" aria-label="Предыдущий месяц"><svg class="ic" style="transform:scaleX(-1)"><use href="#i-chev"/></svg></button>
+      <div><div class="cm">${MONTHS[M]} ${Y}</div><div class="sub" style="margin:2px 0 0;text-align:center">${mDays} ${plural(mDays, ["день","дня","дней"])} занятий · ${hrs(mMs / 3600000)} ч</div></div>
+      <button class="icb cnav" id="cNext" aria-label="Следующий месяц"><svg class="ic"><use href="#i-chev"/></svg></button></div>
+    <div class="cal">${["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].map(w => `<i class="cw">${w}</i>`).join("")}${cells}</div>
+    <div class="hleg"><span><b class="gl"></b>цель дня</span><span style="margin-left:auto">меньше</span><i style="background:rgba(243,240,232,.08)"></i><i style="background:rgba(169,198,204,.28)"></i><i style="background:rgba(169,198,204,.5)"></i><i style="background:rgba(214,229,232,.8)"></i><i style="background:#F3F0E8"></i><span>больше</span></div>
+    <div class="dayh"><div class="ttl" style="font-size:24px">${esc(selTitle)}</div>
+      <div class="sub">${sel.length ? selFull + " " + plural(selFull, ["подход","подхода","подходов"]) + " · " + Math.round(selMs / 60000) + " мин" : ""}</div></div>
+    ${log || `<div class="empty">${selDay > t0 ? "Этот день ещё впереди." : "В этот день занятий не было."}</div>`}
+    <div class="lbl" style="margin-top:22px">Повторить</div>
+    ${reps || `<div class="empty">Пока нечего — всё идёт чисто.</div>`}`;
+  const bk = $("#bkNow"); if (bk) bk.onclick = exportData;
+  $("#cPrev").onclick = () => { calM = new Date(Y, M - 1, 1).getTime(); renderLog(); };
+  $("#cNext").onclick = () => { calM = new Date(Y, M + 1, 1).getTime(); renderLog(); };
+  v.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { selDay = +b.dataset.day; renderLog(); });
+  const list = repeatList();
+  v.querySelectorAll("[data-rep]").forEach(b => b.onclick = () => {
+    if (T().ph === "work") return toast("Сначала закончите подход");
+    const r = list[+b.dataset.rep]; S.cur = {ex:r.e.id, st:r.st}; save(); go("ses");
+  });
+  v.querySelectorAll("[data-id]").forEach(b => b.onclick = () => {
+    const s = S.ses.find(x => x.id === +b.dataset.id);
+    if (s && confirm("Удалить запись " + hhmm(s.ts) + " · " + s.ex + " " + stName(s.st) + "?")) { S.ses = S.ses.filter(x => x !== s); save(); renderLog(); }
+  });
+}
+
+/* ---------- Настройки и копия ---------- */
+function openSettings() {
+  const P = [[15, 3, 10], [25, 5, 15], [45, 10, 20]];
+  const draw = () => {
+    const st = S.set;
+    const preset = P.map(([w, b, l]) => `<button class="tag ${st.work === w && st.brk === b ? "on" : ""}" data-p="${w},${b},${l}">${w} / ${b}</button>`).join("");
+    const num = (k, label, unit, step, min, max) => `<div class="num"><span>${label}</span><div class="step"><button data-k="${k}" data-d="${-step}" data-min="${min}" data-max="${max}">−</button><span>${st[k]} ${unit}</span><button data-k="${k}" data-d="${step}" data-min="${min}" data-max="${max}">+</button></div></div>`;
+    const sw = (k, label) => `<div class="num"><span>${label}</span><button class="sw ${st[k] ? "on" : ""}" data-sw="${k}" aria-label="${label}"></button></div>`;
+    openSheet(`<div class="ttl" style="font-size:30px">Настройки</div>
+      <div class="lbl">Занятие / отдых, мин</div><div class="row2">${preset}</div>
+      ${num("work", "Занятие", "мин", 5, 5, 90)}${num("brk", "Отдых", "мин", 1, 1, 30)}${num("long", "После 4-го подхода", "мин", 5, 5, 45)}
+      ${num("goal", "Цель дня", plural(st.goal, ["подход","подхода","подходов"]), 1, 1, 12)}
+      <div class="num"><span>Ноты</span><div class="row2" style="margin:0">${[["bass", "басовый"], ["treble", "скрипичный"]].map(([v, l]) => `<button class="tag ${st.clef === v ? "on" : ""}" data-clef="${v}">${l}</button>`).join("")}</div></div>
+      <div class="lbl">Звук</div>
+      ${sw("sound", "Звуковой сигнал")}
+      <button class="num pick" data-pick="sndWork"><span>Конец занятия</span><span class="pv">${esc(SND[st.sndWork][1])} ›</span></button>
+      <button class="num pick" data-pick="sndBreak"><span>Конец отдыха</span><span class="pv">${esc(SND[st.sndBreak][1])} ›</span></button>
+      <div class="num"><span>Громкость</span><div class="row2" style="margin:0">${[[.35, "тихо"], [.7, "средне"], [1, "громко"]].map(([v, l]) => `<button class="tag ${st.vol === v ? "on" : ""}" data-vol="${v}">${l}</button>`).join("")}</div></div>
+      ${sw("vibe", "Вибрация")}
+      <div class="lbl">Резервная копия</div>
+      <div class="warn">Все занятия хранятся только в этом телефоне. Копия — файл, его можно положить в Obsidian.${S.backup ? " Последняя: " + new Date(S.backup).toLocaleDateString("ru-RU") + "." : ""}</div>
+      <button class="sbtn" id="ex1">Сохранить копию</button>
+      <button class="sbtn2" id="im1">Восстановить из файла</button>
+      <button class="skip" id="rst">Стереть все данные</button>
+      <div class="ver">Сольфеджио VOXX · версия ${VERSION}<br>Голос — это навык. И его нужно развивать.</div>`, sh => {
+      sh.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const [w, br, l] = b.dataset.p.split(",").map(Number); Object.assign(S.set, {work:w, brk:br, long:l}); save(); draw(); });
+      sh.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; S.set[k] = Math.min(+b.dataset.max, Math.max(+b.dataset.min, S.set[k] + +b.dataset.d)); save(); draw(); });
+      sh.querySelectorAll("[data-sw]").forEach(b => b.onclick = () => { S.set[b.dataset.sw] = !S.set[b.dataset.sw]; save(); draw(); });
+      sh.querySelectorAll("[data-clef]").forEach(b => b.onclick = () => { S.set.clef = b.dataset.clef; save(); draw(); });
+      sh.querySelectorAll("[data-vol]").forEach(b => b.onclick = () => { S.set.vol = +b.dataset.vol; save(); playSound(S.set.sndWork); draw(); });
+      sh.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => openSoundPicker(b.dataset.pick, draw));
+      sh.querySelector("#ex1").onclick = exportData;
+      sh.querySelector("#im1").onclick = () => $("#fileIn").click();
+      sh.querySelector("#rst").onclick = () => {
+        if (confirm("Стереть все занятия и отметки? Это нельзя отменить.") && confirm("Точно стереть? Сначала лучше сохранить копию.")) { S = clone(DEF); save(); closeSheet(); render(); toast("Данные стёрты"); }
+      };
+    });
+  };
+  onClose = () => render();
+  draw();
+}
+function openSoundPicker(key, back) {
+  const draw = () => openSheet(`<div class="ttl" style="font-size:30px">${key === "sndWork" ? "Конец занятия" : "Конец отдыха"}</div>
+    <div class="sub">Нажмите, чтобы послушать и выбрать</div>
+    <div style="margin-top:10px">${SOUNDS.map(([id, name], i) => `<button class="snd ${S.set[key] === id ? "on" : ""}" data-snd="${id}"><span class="sn">${String(i + 1).padStart(2, "0")}</span><span class="nm">${esc(name)}</span><span class="mk"></span></button>`).join("")}</div>
+    <button class="sbtn" id="sdone">Готово</button>`, sh => {
+      sh.querySelectorAll("[data-snd]").forEach(b => b.onclick = () => {
+        S.set[key] = b.dataset.snd; save(); playSound(b.dataset.snd);
+        sh.querySelectorAll("[data-snd]").forEach(x => x.classList.toggle("on", x === b));
+      });
+      sh.querySelector("#sdone").onclick = back;
+    });
+  draw();
+}
+function exportData() {
+  const d = new Date(), name = `solfeggio-voxx-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`;
+  S.backup = now(); save();
+  const blob = new Blob([JSON.stringify(S, null, 1)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast("Копия сохранена в «Загрузки»"); render();
+}
+$("#fileIn").onchange = async ev => {
+  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || d.v !== 1 || !Array.isArray(d.ses)) throw 0;
+    if (!confirm(`Восстановить копию: ${d.ses.length} подходов? Текущие данные заменятся.`)) return;
+    S = merge(d); save(); closeSheet(); render(); toast("Данные восстановлены");
+  } catch (e) { toast("Это не файл копии Сольфеджио VOXX"); }
+};
+
+/* ---------- Ноты: полноэкранный просмотр ---------- */
+let NOTES = {bass:[], treble:[]};
+fetch("notes/index.json").then(r => r.json()).then(j => { NOTES = j; render(); }).catch(() => {});
+const hasNotes = id => (NOTES[S.set.clef] || []).includes(id);
+function openNotes(id) {
+  if (!hasNotes(id)) return toast("Нот к этому упражнению нет");
+  const base = "notes/" + S.set.clef + "/" + id;
+  $("#nvTitle").textContent = id + " " + ex(id).name.split(" — ")[0];
+  $("#nvPdf").href = base + ".pdf";
+  $("#nvF").src = base + ".html";
+  $("#nv").hidden = false; updDial();
+  history.pushState({nv:1}, "");
+}
+function closeNotes() { if ($("#nv").hidden) return; $("#nv").hidden = true; $("#nvF").src = "about:blank"; }
+$("#nvX").onclick = () => { if (history.state && history.state.nv) history.back(); else closeNotes(); };
+window.addEventListener("popstate", closeNotes);
+
+/* ---------- Навигация ---------- */
+let tab = "ses";
+function go(t) {
+  tab = t;
+  document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  ["ses", "prog", "log"].forEach(k => { $("#v-" + k).hidden = k !== t; });
+  if (t === "prog") openLv = ex(S.cur.ex).lv;
+  render(); $("#v-" + t).scrollTop = 0;
+}
+function render() { if (tab === "ses") renderSes(); else if (tab === "prog") renderProg(); else renderLog(); }
+document.querySelectorAll(".nav button").forEach(b => b.onclick = () => go(b.dataset.tab));
+$("#setBtn").onclick = openSettings;
+
+// Новый день — перерисовать счётчики
+let lastDay = dkey(now());
+setInterval(() => { tick(); if (dkey(now()) !== lastDay) { lastDay = dkey(now()); if ($("#ov").hidden) render(); } }, 250);
+
+render();
+tick();
+if (S.pend) openReport();
+if (T().ph !== "idle" && !T().paused) wake(true);
+if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body></html>
