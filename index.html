@@ -331,7 +331,7 @@ body>*{transition:opacity .18s ease-out}
 
 <script>
 "use strict";
-const VERSION = "2.3";
+const VERSION = "2.4";
 /* ---------- Программа (номера как в PDF) ---------- */
 const LEVELS = [
  [1,"Секунды",[["1.1","Секунды по хроматизму — базовое упражнение"],["1.2","Альтернатива 2б / 2м"],["1.3","Мешающий звуковой фактор на секундах"],["1.4","Переключение регистра на секунде — 8 моделей"],["1.5","Комбинаторика — гаммы из заданных интервалов"],["1.6","Тест уровня 1",1]]],
@@ -775,6 +775,9 @@ function applyTheme() {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   const c = dark ? "#183139" : "#F8F4EA";
   document.querySelector('meta[name="theme-color"]').setAttribute("content", c);
+  // В APK: запомнить тему в Android — заставка, фон окна и системные полосы в цвет выбранной темы
+  const VT = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.VoxxTheme;
+  if (VT) try { VT.set({theme: m, dark}).catch(() => {}); } catch (e) {}
 }
 if (MQ) (MQ.addEventListener ? MQ.addEventListener("change", applyTheme) : MQ.addListener(applyTheme));
 applyTheme();
