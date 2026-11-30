@@ -146,85 +146,223 @@ function steady(since = 0) {
   return {prog: 1, m: s[Math.floor(s.length / 2)]};
 }
 
-/* ---------- Состояние тренажёра ---------- */
-const TR = {lv: 0, task: null, last: null, phase: "idle", res: null, streak: 0, n: 0, ok: 0, run: null, ign: null, t0: 0, offered: false, msg: ""};
-function trLevel() { const lv = TR.lv || Math.min(6, ex(S.cur.ex).lv); return lv; }
+/* ---------- Состояние тренажёра ----------
+   Задание — последовательность звуков, которые надо спеть по порядку (интервал — один звук от стартового).
+   task = {big, l1, l2, ask, prompt:[[midi, сек]], pdur, seq:[{m, n, lbl}], anchor:{m, n}|null, verify:[[midi, сек]], quiz:[{q, opts, a}], key, int:{code, d}} */
+const TR = {sel: {k: "cur"}, task: null, last: null, phase: "idle", res: null, streak: 0, n: 0, ok: 0, run: null, ign: null, t0: 0, offered: false, msg: "",
+  pos: 0, gap: false, qi: 0, clean0: 0, k94: null};
+const pcEq = (a, b) => ((Math.round(a) - Math.round(b)) % 12 + 12) % 12 === 0;
+function trEx() { const s = TR.sel; return s.k === "ex" ? ex(s.id) : s.k === "cur" ? ex(S.cur.ex) : null; }
+function trGen() { const e = trEx(); return e && TGEN[e.id] ? TGEN[e.id] : null; }
+function trTimer() { const e = trEx(); return !!e && e.id === "9.5"; }
 function trPool() {
-  const lv = trLevel(), e = ex(S.cur.ex);
-  if (lv === 7) return Object.values(TPOOL).flat();
+  const s = TR.sel, e = trEx();
+  if (s.k === "lv") return s.lv === 7 ? Object.values(TPOOL).flat() : TPOOL[s.lv];
+  if (!e || e.lv > 6) return Object.values(TPOOL).flat();
   // тест или «смешение» уровня — все интервалы до этого уровня
-  if (!TR.lv && e.lv <= 6 && (e.t || /Смешение|Все интервалы/.test(e.name))) return Object.entries(TPOOL).filter(([k]) => +k <= e.lv).flatMap(([, v]) => v);
-  return TPOOL[lv];
+  if (e.t || /Смешение|Все интервалы/.test(e.name)) return Object.entries(TPOOL).filter(([k]) => +k <= e.lv).flatMap(([, v]) => v);
+  return TPOOL[e.lv];
 }
-function trNewTask() {
+function trTitle() {
+  const s = TR.sel, e = trEx();
+  if (s.k === "lv") return s.lv === 7 ? "Все интервалы" : "Уровень " + s.lv + " · " + TLVN[s.lv];
+  return e.id + " " + e.name.split(" — ")[0];
+}
+function trIntTask() {
   const [lo, hi] = trRange(), pool = trPool();
   for (let i = 0; i < 200; i++) {
-    let code = pool[Math.floor(Math.random() * pool.length)];
-    if (pool.length > 1 && TR.last && code === TR.last.code && Math.random() < .6) continue;
+    const code = pool[Math.floor(Math.random() * pool.length)];
+    if (pool.length > 1 && TR.last && TR.last.int && code === TR.last.int.code && Math.random() < .6) continue;
     const d = Math.random() < .5 ? 1 : -1, semi = TIV[code][1];
     const a = d > 0 ? lo : lo + semi, b = d > 0 ? hi - semi : hi;
     if (b < a) continue;
     const sm = a + Math.floor(Math.random() * (b - a + 1));
-    if (TR.last && sm === TR.last.sm && code === TR.last.code && d === TR.last.d) continue;
     let s = nMk(sm), t = nMove(s, code, d);
     [s, t] = nRespell([s, t]);
-    return {code, d, s, t, sm, tm: sm + d * semi};
+    const tm = sm + d * semi;
+    return {int: {code, d}, big: code + (d > 0 ? "↑" : "↓"), l1: "от <b>" + nHtml(nFull(s)) + "</b>", l2: esc(TFULL[code] + (d > 0 ? " вверх" : " вниз")),
+      ask: "Пойте " + TACCU(code) + (d > 0 ? " вверх" : " вниз"), prompt: [[sm, 0]], seq: [{m: tm, n: t, lbl: ""}], anchor: {m: sm, n: s},
+      verify: [[tm, 0]], err: code + (d > 0 ? "↑" : "↓")};
   }
   return null;
 }
+
+/* ---------- Лад: тоника, ступени ---------- */
+const TONMAJ = [[0, 0], [1, -1], [1, 0], [2, -1], [2, 0], [3, 0], [3, 1], [4, 0], [5, -1], [5, 0], [6, -1], [6, 0]];   // до ре♭ ре ми♭ ми фа фа♯ соль ля♭ ля си♭ си
+const TONMIN = [[0, 0], [0, 1], [1, 0], [2, -1], [2, 0], [3, 0], [3, 1], [4, 0], [4, 1], [5, 0], [6, -1], [6, 0]];    // до до♯ ре ми♭ ми фа фа♯ соль соль♯ ля си♭ си
+const SCL = {0: [0, 2, 4, 5, 7, 9, 11], 1: [0, 2, 3, 5, 7, 8, 11]};   // мажор; минор гармонический (VII повышенная)
+const ROM = ["I", "II", "III", "IV", "V", "VI", "VII"];
+function keyOf(pc, minor, m) { const [l, a] = (minor ? TONMIN : TONMAJ)[pc]; return {m, minor, n: {s: l + 7 * (Math.floor(m / 12) - 1), a}}; }
+function deg(K, i) {   // i — шаг гаммы от тоники (0 = I, 4 = V, −3 = V внизу, 7 = I октавой выше)
+  const o = Math.floor(i / 7), r = i - 7 * o, m = K.m + 12 * o + SCL[K.minor ? 1 : 0][r];
+  const n = {s: K.n.s + i, a: 0}; n.a = m - nMidi(n);
+  return {m, n, lbl: ROM[r]};
+}
+const keyName = K => nName(K.n) + (K.minor ? " минор" : " мажор");
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+// Тональность, в которой все поющиеся ступени seq лежат в диапазоне голоса
+function placeKey(minor, seq, fixed) {
+  const [lo, hi] = trRange(), off = seq.map(i => SCL[minor ? 1 : 0][((i % 7) + 7) % 7] + 12 * Math.floor(i / 7));
+  const a = Math.min(...off), b = Math.max(...off), opts = [];
+  for (let m = lo - a; m + b <= hi; m++) if (!(minor && pcEq(m, 8))) opts.push(m);   // соль♯ минор (VII = фа𝄪) не берём
+  const pool = fixed != null ? opts.filter(m => pcEq(m, fixed)) : opts;
+  if (!pool.length) return null;
+  const m = rnd(pool); return keyOf(((m % 12) + 12) % 12, minor, m);
+}
+// Собрать задание в тональности: seq — ступени для пения, chord — аккорд-подсказка, notes — звуки после аккорда
+function keyTask(o) {
+  const minor = o.minor != null ? o.minor : Math.random() < .5;
+  const K = (o.fixedKey && o.fixedKey.minor === minor) ? o.fixedKey : placeKey(minor, o.seq);
+  if (!K) return null;
+  const seq = o.seq.map(i => deg(K, i)), pr = [];
+  // аккорд звучит около тоники (в регистре голоса), даже если поётся выше или ниже
+  if (o.chord) o.chord.forEach(i => pr.push([deg(K, i).m, 0]));
+  (o.notes || []).forEach((i, k) => pr.push([deg(K, i).m, (o.chord ? 1.1 : 0) + k * .7]));
+  const vf = [];
+  (o.verify || []).forEach((g, k) => [].concat(g).forEach(i => vf.push([deg(K, i).m, k * .75])));
+  return Object.assign({key: K, prompt: pr, pdur: o.chord ? 1.0 : 1.1, seq, verify: vf.length ? vf : seq.map((x, k) => [x.m, k * .45]),
+    anchor: o.anchor != null ? deg(K, o.anchor) : null, quiz: o.quiz || null}, {big: o.big, l1: o.l1 ? o.l1(K) : "<b>" + nHtml(keyName(K)) + "</b>", l2: o.l2, ask: o.ask, err: o.err || o.big});
+}
+const T53 = [0, 2, 4], T6 = [2, 4, 7], T64 = [4, 7, 9], D7 = [-3, -1, 1, 3];
+const tn = (minor, s) => (minor ? "t" : "T") + s;
+const RES = {II: [1, 0], VII: [-1, 0], III: [2, 1, 0], V: [4, 3, 2, 1, 0]};
+const seqTxt = (seq, K) => seq.map(i => deg(K, i).lbl).join("–");
+const TGEN = {
+  "7.1": () => { const mi = Math.random() < .5; return keyTask({minor: mi, seq: [0, 2, 4, 7, 4, 2, 0], notes: [0], anchor: 0, verify: [[0, 2, 4]], big: tn(mi, "53"),
+    l1: K => "от <b>" + nHtml(nFull(K.n)) + "</b> · " + (mi ? "минор" : "мажор"), l2: "арпеджио 1–3–5–8–5–3–1", ask: "Пойте арпеджио от звука"}); },
+  "7.2": () => keyTask({minor: false, seq: [2, 1, 0, 0, -3, -5], chord: T53, verify: [[2, 0], [1, -3], [0, -5]], big: "З.Х.",
+    l2: "верхний голос 3–2–1, затем нижний 1–5–3", ask: "Спойте верхний голос, затем нижний"}),
+  "7.3": () => { const mi = Math.random() < .5; return keyTask({minor: mi, seq: [-3, -1, 1, 3, 2], chord: D7, verify: [D7, T53], big: "D7",
+    l2: "V–VII–II–IV и разрешение в III", ask: "Пойте арпеджио D7 и разрешите"}); },
+  "7.4": () => { const mi = Math.random() < .5, six = Math.random() < .5;
+    return keyTask({minor: mi, seq: [six ? 2 : 0], chord: six ? T6 : T53, big: "Бас?", l2: "спойте нижний звук аккорда", ask: "Спойте бас аккорда",
+      verify: [six ? T6 : T53], err: "бас " + tn(mi, six ? "6" : "53"),
+      quiz: [{q: "Что внизу?", opts: ["I — " + tn(mi, "53"), "III — " + tn(mi, "6")], a: six ? 1 : 0}]}); },
+  "7.5": () => { const mi = Math.random() < .5; return keyTask({minor: mi, seq: [2, 1, 0, 2, 4, 7], notes: [2], anchor: 2, verify: [T6], big: tn(mi, "6"),
+    l1: K => "звук <b>" + nHtml(nName(deg(K, 2).n)) + "</b> — III · " + (mi ? "минор" : "мажор"), l2: "III–II–I, затем 3–5–8", ask: "Допойте до тоники, затем " + tn(mi, "6")}); },
+  "7.6": () => { const mi = Math.random() < .5; return keyTask({minor: mi, seq: [4, 3, 2, 1, 0, -3, 0, 2], notes: [4], anchor: 4, verify: [[-3, 0, 2]], big: tn(mi, "64"),
+    l1: K => "звук <b>" + nHtml(nName(deg(K, 4).n)) + "</b> — V · " + (mi ? "минор" : "мажор"), l2: "V–IV–III–II–I, затем 5–8–10", ask: "Допойте до тоники, затем " + tn(mi, "64")}); },
+  "7.7": () => { const mi = Math.random() < .5, [nm, ch] = rnd([["53", T53], ["6", T6], ["64", T64]]);
+    return keyTask({minor: mi, seq: ch, notes: [ch[0]], anchor: ch[0], verify: [ch], big: tn(mi, nm),
+      l1: K => "от <b>" + nHtml(nFull(deg(K, ch[0]).n)) + "</b> — нижний звук", l2: "спойте " + tn(mi, nm) + " вверх", ask: "Спойте аккорд от звука"}); },
+  "8.1": () => keyTask({seq: [1, 0], chord: T53, big: "II→I", l2: "спойте II и разрешите в I", ask: "Спойте II ступень и разрешите"}),
+  "8.2": () => { const [w, ch] = rnd([["в мелодии", [0, 2, 4, 8]], ["в середине", [0, 1, 2, 4]], ["в басу", [-6, 0, 2, 4]]]);
+    return keyTask({seq: [1, 0], chord: ch, big: "II " + w, l2: "найдите II в аккорде и разрешите в I", ask: "Найдите II голосом и разрешите", err: "II " + w}); },
+  "8.3": () => keyTask({seq: [0, 1, 0], chord: T53, big: "I–II–I", l2: "«м…» на I, затем II и обратно в I", ask: "«М…» на I → II → I"}),
+  "8.4": () => { const v = Math.random() < .6; return keyTask({seq: v ? [-1, 0] : [1, 0], chord: T53, big: v ? "VII→I" : "II→I",
+    l2: v ? "вводный тон вверх в тонику" : "II вниз в тонику", ask: "Спойте " + (v ? "VII" : "II") + " и разрешите"}); },
+  "8.5": () => Math.random() < .6 ? keyTask({seq: [2, 1, 0], chord: T53, notes: [2], big: "III–II–I", l2: "звучит III — допойте до тоники", ask: "Допойте от III до тоники"})
+    : keyTask({seq: [0, 1, 2, 1, 0], chord: T53, big: "I–II–III–II–I", l2: "опевание от тоники", ask: "Пойте I–II–III–II–I"}),
+  "8.6": () => Math.random() < .6 ? keyTask({seq: [4, 3, 2, 1, 0], chord: T53, big: "V→I", l2: "V–IV–III–II–I", ask: "Спуститесь от V до тоники"})
+    : keyTask({seq: [0, 1, 2], chord: T53, big: "I→III", l2: "I–II–III — от тоники вверх", ask: "Пойте I–II–III"}),
+  "8.7": () => { const d = rnd(Object.keys(RES)); return keyTask({seq: RES[d], chord: T53, big: d, l2: "спойте ступень и разрешите в I", ask: "Спойте " + d + " и разрешите"}); },
+  "9.1": () => { const d = rnd(Object.keys(RES)), opts = ["II", "III", "V", "VII"];
+    return keyTask({seq: RES[d], chord: T53, notes: [RES[d][0]], big: "Ступень?", l2: "после аккорда звучит ступень: повторите и разрешите", ask: "Повторите звук и разрешите в I",
+      err: d, quiz: [{q: "Какая это ступень?", opts, a: opts.indexOf(d)}]}); },
+  "9.2": () => { let i = rnd([0, 1, 2, 3, 4]); const cell = [i]; const len = rnd([2, 3]);
+    while (cell.length < len) { i += rnd([-1, 1]); if (i < -1) i = 0; cell.push(i); }
+    return keyTask({seq: cell, chord: T53, notes: cell, big: "Диктант", l2: "ячейка из " + len + " звуков — повторите голосом", ask: "Повторите ячейку", err: "ячейка"}); },
+  "9.3": () => { const mi = Math.random() < .5, v = Math.random() < .5;
+    return keyTask({minor: mi, seq: v ? [-1, 0] : [1, 0], chord: T53, notes: [v ? -1 : 1], big: "Лад и ступень?", l2: "аккорд и ступень — повторите ступень и разрешите",
+      ask: "Повторите ступень и разрешите", err: (mi ? "moll" : "dur") + " " + (v ? "VII" : "II"),
+      quiz: [{q: "Какой аккорд?", opts: ["dur — мажор", "moll — минор"], a: mi ? 1 : 0}, {q: "Какая ступень?", opts: ["II", "VII"], a: v ? 1 : 0}]}); },
+  "9.4": () => {
+    // тональность держится весь подход; аккорд звучит только в первом задании (дальше — вспомнить)
+    const mi = TR.k94 ? TR.k94.minor : Math.random() < .5;
+    const pairs = [[0, 2], [2, 0], [0, 1], [1, 0], [2, 1], [4, 2], [2, 4], [4, 0]];
+    const [a, b] = rnd(pairs), first = !TR.k94;
+    const t = keyTask({minor: mi, seq: [a, b], chord: first ? T53 : null, fixedKey: TR.k94, verify: [T53, [a], [b]], big: "", l2: "", ask: ""});
+    if (!t) return null;
+    if (!TR.k94) TR.k94 = t.key;
+    const semi = Math.abs(t.seq[1].m - t.seq[0].m), code = TBYSEMI[semi % 12];
+    t.big = esc(code) + (t.seq[1].m > t.seq[0].m ? "↑" : "↓");
+    t.l1 = "<b>" + nHtml(keyName(t.key)) + "</b> · " + (first ? "запомните T" : "вспомните T");
+    t.l2 = "от " + ROM[((a % 7) + 7) % 7] + " ступени: " + seqTxt([a, b], t.key);
+    t.ask = "Спойте " + seqTxt([a, b], t.key); t.err = t.big; t.hintChord = T53.map(i => deg(t.key, i).m);
+    return t;
+  }
+};
+function trNewTask() { const g = trGen(); for (let i = 0; i < 30; i++) { const t = g ? g() : trIntTask(); if (t) return t; } return null; }
 function trRun() {
-  if (!TR.run) { TR.run = {ts: now(), ex: S.cur.ex, lv: trLevel(), n: 0, ok: 0, err: {}}; S.trn = S.trn || []; S.trn.push(TR.run); if (S.trn.length > 300) S.trn.splice(0, S.trn.length - 300); }
+  if (!TR.run) { TR.run = {ts: now(), ex: (trEx() || {}).id, lbl: trTitle(), lv: (trEx() || {lv: TR.sel.lv}).lv, n: 0, ok: 0, err: {}}; S.trn = S.trn || []; S.trn.push(TR.run); if (S.trn.length > 300) S.trn.splice(0, S.trn.length - 300); }
   return TR.run;
 }
-function trPlayTask() { pianoStop(); if (TR.task) pianoPlay([[TR.task.sm, 0]], 1.1); }
+function trPlayTask() { pianoStop(); const k = TR.task; if (!k) return; if (k.prompt.length) pianoPlay(k.prompt, k.pdur || 1.1); else if (k.hintChord) pianoPlay(k.hintChord.map(m => [m, 0]), 1.2); }
 async function trGo(same) {
   if (!same) { TR.last = TR.task; TR.task = trNewTask(); }
-  if (!TR.task) { toast("Диапазон слишком узкий для этих интервалов"); return; }
-  TR.phase = "listen"; TR.res = null; TR.ign = null; TR.ignT = 0; TR.t0 = performance.now(); TR.msg = "";
+  if (!TR.task) { toast("Диапазон голоса слишком узкий для этого упражнения"); return; }
+  TR.phase = "listen"; TR.res = null; TR.ign = null; TR.ignT = 0; TR.t0 = performance.now(); TR.msg = ""; TR.pos = 0; TR.gap = false; TR.qi = 0;
+  if (!TR.clean0) TR.clean0 = now();
   MIC.hist = []; MIC.last = [];
   renderTrn();
   const ok = await micStart(trFrame);
   if (!ok) { TR.phase = "nomic"; renderTrn(); return; }
   trPlayTask();
+  // пока звучит подсказка — не слушаем (аккорд и звуки после него)
+  const k = TR.task, dur = k.prompt.length ? Math.max(...k.prompt.map(p => p[1])) + (k.pdur || 1.1) : 0;
+  TR.ignT = performance.now() + dur * 1000;
 }
+const trSetMsg = (a, b) => { const el = $("#trMsg"); if (el) el.innerHTML = a + (b ? "<small>" + b + "</small>" : ""); };
 function trFrame(m, t) {
   if (tab !== "trn" || TR.phase !== "listen") return;
+  if (m == null) TR.gap = false;
   trDraw(m);
+  if (trTimer()) { const el = $("#trTm"); if (el) el.textContent = mmss(now() - TR.clean0); }
   const st = steady(TR.ignT), hb = $("#trHold"); if (hb) hb.style.width = Math.round(st.prog * 100) + "%";
   if (st.m == null) {
-    if (t - TR.t0 > 12000 && !TR.msg) { TR.msg = "Не слышу — пойте громче или ближе к телефону"; const el = $("#trMsg"); if (el) el.innerHTML = TR.msg + "<small>или нажмите ▶, чтобы послушать стартовый звук ещё раз</small>"; }
+    if (t - TR.t0 > 12000 && !TR.msg) { TR.msg = 1; trSetMsg("Не слышу — пойте громче или ближе к телефону", "или нажмите ▶, чтобы послушать подсказку ещё раз"); }
     return;
   }
-  const k = TR.task, r = Math.round(st.m), oct = k.code === "ч8";
-  // спели стартовый звук — это не ответ, ждём интервал
-  if (oct ? Math.abs(st.m - k.sm) < .6 : ((r - k.sm) % 12 + 12) % 12 === 0) {
-    if (TR.ign !== r) { TR.ign = r; const el = $("#trMsg"); if (el) el.innerHTML = "Это стартовый звук<small>теперь спойте " + esc(TACCU(k.code)) + (k.d > 0 ? " вверх" : " вниз") + "</small>"; }
+  const k = TR.task, exp = k.seq[TR.pos], r = Math.round(st.m);
+  const prev = TR.pos > 0 ? k.seq[TR.pos - 1] : k.anchor;
+  // держит предыдущий (или стартовый) звук — это не ответ
+  if (prev && pcEq(r, prev.m) && (!pcEq(exp.m, prev.m) || Math.abs(st.m - prev.m) < 6 && exp.m !== prev.m || TR.gap)) {
+    if (TR.pos === 0 && TR.ign !== r) { TR.ign = r; trSetMsg("Это стартовый звук", "теперь — " + esc(k.ask.toLowerCase())); }
     TR.ignT = t; return;
   }
-  trJudge(st.m);
+  const c = Math.round((st.m - r) * 100);
+  if (pcEq(r, exp.m) && Math.abs(c) <= trTol()) {
+    TR.pos++; TR.ignT = t; buzz(10);
+    if (TR.pos < k.seq.length) { TR.gap = k.seq[TR.pos].m === exp.m; trChips(); trSetMsg(esc(k.ask), "дальше: " + esc(k.seq[TR.pos].lbl || nName(k.seq[TR.pos].n))); trRetrace(); return; }
+    if (k.quiz) { TR.phase = "quiz"; TR.lastC = c; renderTrn(); return; }
+    return trDone(true, {cents: c, mf: st.m});
+  }
+  trDone(false, {cents: c, mf: st.m, pcOk: pcEq(r, exp.m), exp});
 }
-function trJudge(mf) {
-  const k = TR.task, r = Math.round(mf), cents = Math.round((mf - r) * 100), tol = trTol();
-  const pcOk = ((r - k.tm) % 12 + 12) % 12 === 0;
-  const ok = pcOk && Math.abs(cents) <= tol;
-  const semi = ((k.d * (r - k.sm)) % 12 + 12) % 12, code = TBYSEMI[semi];
-  const sung = pcOk ? k.t : (TIV[code] ? nRespell([k.s, nMove(k.s, code, k.d)])[1] : nMk(r));
-  TR.res = {ok, pcOk, cents, sung, code, mf, sungM: k.sm + k.d * semi, at: performance.now()};
-  TR.phase = "res";
+function trQuiz(i) {
+  const k = TR.task, q = k.quiz[TR.qi];
+  if (i !== q.a) return trDone(false, {quiz: q, pick: i});
+  TR.qi++;
+  if (TR.qi < k.quiz.length) return renderTrn();
+  trDone(true, {cents: TR.lastC || 0});
+}
+function trDone(ok, r) {
+  const k = TR.task;
+  r.ok = ok; r.at = performance.now();
+  if (r.mf != null && !ok && !r.quiz) {
+    const sm = Math.round(r.mf), base = k.anchor && TR.pos === 0 ? k.anchor : TR.pos > 0 ? k.seq[TR.pos - 1] : null;
+    if (k.int) { const semi = ((k.int.d * (sm - k.anchor.m)) % 12 + 12) % 12; r.code = TBYSEMI[semi]; r.sungM = k.anchor.m + k.int.d * semi;
+      r.sung = r.pcOk ? k.seq[0].n : TIV[r.code] ? nRespell([k.anchor.n, nMove(k.anchor.n, r.code, k.int.d)])[1] : nMk(sm); }
+    else { const e = r.exp; r.sungM = sm + 12 * Math.round((e.m - sm) / 12); r.sung = pcEq(sm, e.m) ? e.n : nMk(r.sungM); r.base = base; }
+  }
+  TR.res = r; TR.phase = "res";
   const run = trRun(); run.n++; TR.n++;
   if (ok) { run.ok++; TR.ok++; TR.streak++; buzz(15); }
-  else { TR.streak = 0; const key = k.code + (k.d > 0 ? "↑" : "↓"); run.err[key] = (run.err[key] || 0) + 1; buzz([40, 60, 40]); }
+  else { TR.streak = 0; TR.clean0 = now(); run.err[k.err] = (run.err[k.err] || 0) + 1; buzz([40, 60, 40]); }
   save();
   renderTrn();
-  // проверка: правильный звук (при ошибке — старт и правильный звук)
-  setTimeout(() => { if (TR.phase === "res") pianoPlay(ok ? [[k.tm, 0]] : [[k.sm, 0], [k.tm, .75]], ok ? 1.2 : .9); }, 250);
-  if (ok && TR.streak === 12) setTimeout(trOffer, 900);
+  // сверка: при верном — правильный вариант; при ошибке — подсказка и правильный ответ
+  setTimeout(() => { if (TR.phase !== "res") return; const off = !ok && k.prompt.length ? Math.max(...k.prompt.map(p => p[1])) + 1.1 : 0;
+    const list = (ok ? [] : k.prompt.map(p => [p[0], p[1]])).concat(k.verify.map(p => [p[0], p[1] + off])); pianoPlay(list, .9); }, 250);
+  const goal = trTimer() ? now() - TR.clean0 >= 120000 : TR.streak === 12;
+  if (ok && goal) setTimeout(trOffer, 900);
 }
 function trOffer() {
-  const e = ex(S.cur.ex), st = stagesOf(e)[0];
-  if (TR.offered || isClosed(e.id, st) || e.lv > 6 || (TR.lv && TR.lv !== e.lv)) return;
+  const e = trEx(); if (!e) return;
+  const st = stagesOf(e)[0];
+  if (TR.offered || isClosed(e.id, st)) return;
   TR.offered = true;
-  openSheet(`<div class="ttl" style="font-size:28px">12 подряд без ошибки</div>
+  openSheet(`<div class="ttl" style="font-size:28px">${trTimer() ? "2 минуты без ошибки" : "12 подряд без ошибки"}</div>
     <p class="sub" style="margin:8px 0 16px">Это зачёт упражнения. Отметить <b>${esc(e.id + " " + e.name.split(" — ")[0])}</b> пройденным?</p>
     <button class="sbtn" id="trMk">Отметить пройденным</button><button class="sbtn2" id="trNo">Не сейчас</button>`, sh => {
     sh.querySelector("#trMk").onclick = () => { flush(); setClosed(e.id, st, true); save(); closeSheet(); toast("Упражнение " + e.id + " пройдено ✓"); };
@@ -246,7 +384,7 @@ function trGaugeSvg() {
   [[-50, "−50"], [50, "+50"]].forEach(([c, t]) => { const [x, y] = tP(c * TK, 152); s += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}">${t}</text>`; });
   const [lx, ly] = tP(-66 * TK, 136), [rx, ry] = tP(66 * TK, 136);
   s += `<text class="acc" x="${lx.toFixed(1)}" y="${(ly + 6).toFixed(1)}">♭</text><text class="acc" x="${rx.toFixed(1)}" y="${(ry + 6).toFixed(1)}">♯</text>`;
-  s += `<g id="trNd" style="opacity:0"><line x1="150" y1="46" x2="150" y2="4" stroke-width="4" stroke-linecap="round"/><circle cx="150" cy="4" r="6"/><circle cx="150" cy="4" r="12" opacity=".22"/></g>`;
+  s += `<g id="trNd" style="opacity:0"><line x1="150" y1="66" x2="150" y2="24" stroke-width="4"/><path d="M150 0 L139.5 27 Q150 21.5 160.5 27 Z"/></g>`;
   return `<svg viewBox="0 0 300 206" aria-hidden="true">${s}</svg>`;
 }
 // стрелка: поворот вокруг центра (150,150); координаты стрелки заданы для угла 0 (вверх)
@@ -255,28 +393,32 @@ function trNeedle(cents, cls) {
   if (cents == null) { g.style.opacity = 0; return; }
   g.style.opacity = 1; g.setAttribute("class", cls);
   g.setAttribute("transform", `rotate(${(Math.max(-55, Math.min(55, cents)) * TK).toFixed(1)} 150 150)`);
-  // стрелка нарисована от r=104 до r=146
-  g.querySelector("line").setAttribute("y1", 150 - 104); g.querySelector("line").setAttribute("y2", 150 - 146);
-  g.querySelectorAll("circle").forEach(c => c.setAttribute("cy", 150 - 146));
 }
-function trSpan() { const k = TR.task, c = (k.sm + k.tm) / 2, h = Math.max(2.5, Math.abs(k.tm - k.sm) / 2 + 1.5); return [c, h]; }
+function trSpan() {
+  const k = TR.task, ms = k.seq.map(x => x.m).concat(k.anchor ? [k.anchor.m] : []);
+  const a = Math.min(...ms), b = Math.max(...ms); return [(a + b) / 2, Math.max(2.5, (b - a) / 2 + 1.5)];
+}
 let trLast = 0;
+// Как назвать услышанный звук: так, как он записан в задании (если совпадает), иначе — простым написанием
+function trNameOf(r) {
+  const k = TR.task, hit = k.seq.find(x => pcEq(x.m, r)) || (k.anchor && pcEq(k.anchor.m, r) ? k.anchor : null);
+  if (hit) return hit.n;
+  if (k.int) { const semi = ((k.int.d * (r - k.anchor.m)) % 12 + 12) % 12, code = TBYSEMI[semi]; if (TIV[code]) return nRespell([k.anchor.n, nMove(k.anchor.n, code, k.int.d)])[1]; }
+  return nMk(r);
+}
 function trDraw(m) {
   const k = TR.task; if (!k) return;
   const face = $("#trFace"); if (!face) return;
-  // циферблат: ближайший полутон и отклонение
   if (m == null) { trNeedle(null); $("#trNt").innerHTML = "·"; $("#trCt").textContent = ""; $("#trOc").textContent = "слушаю"; face.className = "face"; }
   else {
-    const r = Math.round(m), c = Math.round((m - r) * 100), tol = trTol();
-    const pcT = ((r - k.tm) % 12 + 12) % 12 === 0, pcS = ((r - k.sm) % 12 + 12) % 12 === 0;
-    const semi = ((k.d * (r - k.sm)) % 12 + 12) % 12, code = TBYSEMI[semi];
-    const nm = pcT ? k.t : pcS ? k.s : (TIV[code] ? nRespell([k.s, nMove(k.s, code, k.d)])[1] : nMk(r));
+    const r = Math.round(m), c = Math.round((m - r) * 100), tol = trTol(), exp = k.seq[TR.pos] || k.seq[k.seq.length - 1];
+    const prev = TR.pos > 0 ? k.seq[TR.pos - 1] : k.anchor;
+    const pcT = pcEq(r, exp.m), pcS = !pcT && prev && pcEq(r, prev.m);
     const cls = pcT ? (Math.abs(c) <= tol ? "aq" : "ac") : pcS ? "mu" : "co";
     trNeedle(c, cls);
-    $("#trNt").innerHTML = nHtml(nName(nm)); $("#trCt").textContent = (c > 0 ? "+" : c < 0 ? "−" : "") + Math.abs(c) + " ¢";
-    $("#trOc").textContent = pcS ? "старт" : "слышу"; face.className = "face " + cls;
+    $("#trNt").innerHTML = nHtml(nName(trNameOf(r))); $("#trCt").textContent = (c > 0 ? "+" : c < 0 ? "−" : "") + Math.abs(c) + " ¢";
+    $("#trOc").textContent = pcS ? (TR.pos ? "спето" : "старт") : "слышу"; face.className = "face " + cls;
   }
-  // линия голоса за 3 с (раз в 2 кадра хватает)
   const t = performance.now(); if (t - trLast < 60) return; trLast = t;
   trPath(t);
 }
@@ -296,11 +438,19 @@ function trPath(t) {
 }
 function trTraceHtml(cls) {
   const k = TR.task, [c0, h] = trSpan(), W = 320, H = 104, y = v => H / 2 - (v - c0) / h * (H / 2 - 8), tol = trTol() / 100;
-  let s = `<rect class="band" x="0" y="${y(k.tm + tol).toFixed(1)}" width="${W}" height="${(y(k.tm - tol) - y(k.tm + tol)).toFixed(1)}"/>`;
-  s += `<line class="gl" x1="30" x2="${W}" y1="${y(k.tm).toFixed(1)}" y2="${y(k.tm).toFixed(1)}"/><line class="gl" x1="30" x2="${W}" y1="${y(k.sm).toFixed(1)}" y2="${y(k.sm).toFixed(1)}"/>`;
+  const exp = k.seq[Math.min(TR.pos, k.seq.length - 1)];
+  let s = `<rect class="band" x="0" y="${y(exp.m + tol).toFixed(1)}" width="${W}" height="${(y(exp.m - tol) - y(exp.m + tol)).toFixed(1)}"/>`;
+  const lines = [...new Set(k.seq.map(x => x.m).concat(k.anchor ? [k.anchor.m] : []))];
+  lines.forEach(m => s += `<line class="gl" x1="30" x2="${W}" y1="${y(m).toFixed(1)}" y2="${y(m).toFixed(1)}"/>`);
   s += `<path id="trPath" class="${cls}" d="M0 0"/><circle id="trDot" class="${cls}" r="5" cx="0" cy="0" style="opacity:0"/>`;
-  return `<div class="trace"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>
-    <span class="tl" style="top:${(y(k.tm) / H * 100).toFixed(1)}%">${nHtml(nName(k.t))}</span><span class="tl mu" style="top:${(y(k.sm) / H * 100).toFixed(1)}%">${nHtml(nName(k.s))}</span></div>`;
+  const lab = (x, c) => `<span class="tl ${c}" style="top:${(y(x.m) / H * 100).toFixed(1)}%">${nHtml(nName(x.n))}</span>`;
+  const base = TR.pos > 0 ? k.seq[TR.pos - 1] : k.anchor;
+  return `<div class="trace" id="trTrace"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>${lab(exp, "")}${base && base.m !== exp.m ? lab(base, "mu") : ""}</div>`;
+}
+function trRetrace() { const el = $("#trTrace"); if (!el) return; el.outerHTML = trTraceHtml("aq"); trLast = 0; }
+function trChips() {
+  const el = $("#trChips"), k = TR.task; if (!el || k.seq.length < 2) return;
+  el.innerHTML = k.seq.map((x, i) => `<span class="${i < TR.pos ? "ok" : i === TR.pos && TR.phase === "listen" ? "on" : TR.phase === "res" && !TR.res.ok && i === TR.pos ? "bad" : ""}">${x.lbl ? `<b>${esc(x.lbl)}</b>` : ""}${nHtml(nName(x.n))}</span>`).join("");
 }
 const TICO = {
   play: '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>',
@@ -308,67 +458,84 @@ const TICO = {
   skip: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 5l8 7-8 7M17 5v14"/></svg>',
   mic: '<svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'
 };
-function trKeys(k, r) {   // мини-клавиатура вокруг старта и ответа: старт — латунь, спето — коралл, нужно — бирюза
-  const lo = Math.min(k.sm, k.tm, r.sungM) - 1, hi = Math.max(k.sm, k.tm, r.sungM) + 1;
-  let a = lo; while ([1, 3, 6, 8, 10].includes(((a % 12) + 12) % 12)) a--;
-  let b = hi; while ([1, 3, 6, 8, 10].includes(((b % 12) + 12) % 12)) b++;
-  const wh = []; for (let m = a; m <= b; m++) if (![1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12)) wh.push(m);
+function trKeys(base, need, sung) {   // мини-клавиатура: перед этим — латунь, спето — коралл, нужно — бирюза
+  const ms = [need, sung].concat(base != null ? [base] : []);
+  let a = Math.min(...ms) - 1, b = Math.max(...ms) + 1;
+  const blk = m => [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12);
+  while (blk(a)) a--; while (blk(b)) b++;
+  const wh = []; for (let m = a; m <= b; m++) if (!blk(m)) wh.push(m);
   if (wh.length > 15) return "";
-  const col = m => m === r.sungM ? "co" : m === k.tm ? "aq" : m === k.sm ? "ac" : "";
+  const col = m => m === sung ? "co" : m === need ? "aq" : m === base ? "ac" : "";
   const w = 100 / wh.length;
   let s = wh.map((m, i) => `<i class="w ${col(m)}" style="left:${i * w}%;width:${w}%"><b>${i === 0 || m % 12 === 0 ? TRU[nMk(m).s % 7] : ""}</b></i>`).join("");
-  wh.forEach((m, i) => { if (i < wh.length - 1 && [0, 2, 5, 7, 9].includes(((m % 12) + 12) % 12)) s += `<i class="b ${col(m + 1)}" style="left:${(i + 1) * w}%"></i>`; });
+  wh.forEach((m, i) => { if (i < wh.length - 1 && blk(m + 1)) s += `<i class="b ${col(m + 1)}" style="left:${(i + 1) * w}%"></i>`; });
   return `<div class="tkb" style="max-width:${wh.length * 34}px">${s}</div>
-    <div class="tleg"><span><i class="ac"></i>старт</span><span><i class="co"></i>спето</span><span><i class="aq"></i>нужно</span></div>`;
+    <div class="tleg">${base != null ? `<span><i class="ac"></i>${TR.task.int ? "старт" : "перед этим"}</span>` : ""}<span><i class="co"></i>спето</span><span><i class="aq"></i>нужно</span></div>`;
 }
 function renderTrn() {
   const v = $("#v-trn"); if (!v || tab !== "trn") return;
-  const lv = trLevel(), e = ex(S.cur.ex), k = TR.task, r = TR.res, ph = TR.phase;
+  const k = TR.task, r = TR.res, ph = TR.phase, tm = trTimer();
   const dots = Array.from({length: 12}, (_, i) => `<i class="${i < Math.min(TR.streak, 12) ? "ok" : i === TR.streak && ph === "listen" ? "on" : ""}"></i>`).join("");
-  const lvName = TR.lv ? "Уровень " + lv + " · " + TLVN[lv] : (e.lv <= 6 ? e.id + " " + e.name.split(" — ")[0] : "Все интервалы");
   const head = `<div class="hrow"><div style="min-width:0"><div class="cap0">Тренажёр · <em>${esc(rangeText(trRange()))}</em></div>
-      <button class="hl trLv" id="trLv">${esc(lvName)} <svg class="ic" style="width:16px;height:16px;vertical-align:middle;transform:rotate(90deg)"><use href="#i-chev"/></svg></button></div>
+      <button class="hl trLv" id="trLv">${esc(trTitle())} <svg class="ic" style="width:16px;height:16px;vertical-align:middle;transform:rotate(90deg)"><use href="#i-chev"/></svg></button></div>
       <button class="rb" id="trSet" aria-label="Диапазон и строгость"><svg class="ic"><use href="#i-set"/></svg></button></div>
-    <div class="tdots">${dots}<b>${Math.min(TR.streak, 99)} / 12 подряд</b></div>`;
+    ${tm ? `<div class="tdots"><span class="ttm">без ошибки <b id="trTm">${mmss(TR.clean0 && ph !== "idle" ? now() - TR.clean0 : 0)}</b> / 2:00</span><b>${TR.ok} из ${TR.n}</b></div>`
+      : `<div class="tdots">${dots}<b>${Math.min(TR.streak, 99)} / 12 подряд</b></div>`}`;
   if (ph === "idle" || ph === "nomic" || !k) {
-    const t = T(), run = t.ph === "work" && !t.paused;
+    const t = T(), run = t.ph === "work" && !t.paused, g = !!trGen();
     v.innerHTML = head + `
       <div class="tintro"><div class="face big"><svg class="ic" style="width:40px;height:40px;stroke:var(--acc)"><use href="#i-mic"/></svg></div>
-      <p><b>Звучит рояль — вы поёте интервал.</b><br>Приложение слушает и говорит, попали ли вы. Пойте в любой октаве; засчитывается звук, который простоял ровно полсекунды.</p>
+      <p><b>${g ? "Звучит рояль — вы поёте ступени и аккорды." : "Звучит рояль — вы поёте интервал."}</b><br>Приложение слушает и говорит, попали ли вы. Пойте в любой октаве; засчитывается звук, который простоял ровно полсекунды.${tm ? "<br>Зачёт — 2 минуты без единой ошибки." : ""}</p>
       ${ph === "nomic" ? `<p class="warn" style="margin-top:12px">Нет доступа к микрофону. Разрешите его для приложения в настройках телефона и нажмите «Начать» ещё раз.</p>` : ""}
       ${run ? "" : `<p class="sub" style="margin-top:10px">Занятие не идёт — время тренажёра не попадёт в журнал минут. <button class="tag" id="trSes">Начать занятие</button></p>`}</div>
       <div class="act"><button class="go" id="trStart">${TICO.play} Начать</button></div>`;
   } else {
     const cls = ph === "res" ? (r.ok ? "sg" : "co") : "aq";
-    let face, msg, act;
+    let face, msg, act, mid = "";
     if (ph === "listen") {
       face = `<div class="face" id="trFace"><div class="oc" id="trOc">слушаю</div><div class="nt" id="trNt">·</div><div class="ct" id="trCt"></div><div class="hold"><i id="trHold"></i></div></div>`;
-      msg = `<div class="tmsg" id="trMsg">Пойте ${esc(TACCU(k.code))} ${k.d > 0 ? "вверх" : "вниз"}<small>держите звук ровно — засчитаю через полсекунды</small></div>`;
-      act = `<button class="sq" id="trPlay" aria-label="Стартовый звук ещё раз">${TICO.piano}</button><button class="go ghost" id="trSkip">${TICO.skip} Пропустить</button>`;
+      msg = `<div class="tmsg" id="trMsg">${esc(k.ask)}<small>держите каждый звук ровно — засчитаю через полсекунды</small></div>`;
+      act = `<button class="sq" id="trPlay" aria-label="Подсказка ещё раз">${TICO.piano}</button><button class="go ghost" id="trSkip">${TICO.skip} Пропустить</button>`;
+    } else if (ph === "quiz") {
+      const q = k.quiz[TR.qi];
+      face = `<div class="face sg done"><div class="oc">✓ спето</div><div class="nt" style="font-size:40px">?</div></div>`;
+      msg = `<div class="tmsg">${esc(q.q)}<small>звуки спеты верно — осталось ответить</small></div>`;
+      mid = `<div class="tquiz">${q.opts.map((o, i) => `<button class="tag" data-q="${i}">${esc(o)}</button>`).join("")}</div>`;
+      act = `<button class="sq" id="trPlay" aria-label="Подсказка ещё раз">${TICO.piano}</button><button class="go ghost" id="trSkip">${TICO.skip} Пропустить</button>`;
     } else {
-      const sc = r.cents, ct = (sc > 0 ? "+" : sc < 0 ? "−" : "") + Math.abs(sc) + " ¢";
-      face = `<div class="face ${cls} done"><div class="oc">${r.ok ? "✓ верно" : "неверно"}</div><div class="nt">${nHtml(nName(r.sung))}</div><div class="ct">${r.ok ? ct + (Math.abs(sc) <= 10 ? " · точно" : "") : r.pcOk ? (sc < 0 ? "ниже на " : "выше на ") + Math.abs(sc) + " ¢" : ct}</div></div>`;
-      if (r.ok) msg = `<div class="tmsg">${esc(TFULL[k.code][0].toUpperCase() + TFULL[k.code].slice(1))} ${k.d > 0 ? "вверх" : "вниз"} — верно ✓<small>♪ звучит ${nHtml(nName(k.t))} для сверки · ${TR.streak} подряд${TR.streak < 12 ? ", до зачёта " + (12 - TR.streak) : " — зачёт!"}</small></div>`;
-      else if (r.pcOk) msg = `<div class="tmsg">Звук верный, но неточно<small>${nHtml(nName(k.t))} ${sc < 0 ? "занижен" : "завышен"} на ${Math.abs(sc)} ¢ (допуск ±${trTol()} ¢) · серия заново</small></div>`;
-      else msg = `<div class="tmsg">Вы спели <span class="sv co">${esc(r.code === "прима" ? "приму" : r.code)}</span> — нужна <span class="sv aq">${esc(k.code)}</span><small>♪ звучат старт и правильный звук · серия начинается заново</small></div>`;
+      const sc = r.cents || 0, ct = (sc > 0 ? "+" : sc < 0 ? "−" : "") + Math.abs(sc) + " ¢";
+      const nt = r.quiz ? "?" : r.ok ? (k.seq.length > 1 ? "✓" : nHtml(nName(k.seq[0].n))) : nHtml(nName(r.sung));
+      face = `<div class="face ${cls} done"><div class="oc">${r.ok ? "✓ верно" : "неверно"}</div><div class="nt">${nt}</div><div class="ct">${r.quiz ? "" : r.ok ? ct + (Math.abs(sc) <= 10 ? " · точно" : "") : r.pcOk ? (sc < 0 ? "ниже на " : "выше на ") + Math.abs(sc) + " ¢" : ct}</div></div>`;
+      const tail = tm ? "" : " · " + TR.streak + " подряд" + (TR.streak < 12 ? ", до зачёта " + (12 - TR.streak) : " — зачёт!");
+      if (r.ok) msg = `<div class="tmsg">${k.int ? esc(TFULL[k.int.code][0].toUpperCase() + TFULL[k.int.code].slice(1)) + (k.int.d > 0 ? " вверх" : " вниз") : "Всё верно"} ✓<small>♪ звучит правильный вариант для сверки${tail}</small></div>`;
+      else if (r.quiz) msg = `<div class="tmsg">Ответ: <span class="aq">${esc(r.quiz.opts[r.quiz.a])}</span><small>вы выбрали «${esc(r.quiz.opts[r.pick])}» · ♪ звучит задание ещё раз</small></div>`;
+      else if (r.pcOk) msg = `<div class="tmsg">Звук верный, но неточно<small>${nHtml(nName(r.exp ? r.exp.n : k.seq[0].n))} ${sc < 0 ? "занижен" : "завышен"} на ${Math.abs(sc)} ¢ (допуск ±${trTol()} ¢) · серия заново</small></div>`;
+      else if (k.int) msg = `<div class="tmsg">Вы спели <span class="sv co">${esc(r.code === "прима" ? "приму" : r.code)}</span> — нужна <span class="sv aq">${esc(k.int.code)}</span><small>♪ звучат старт и правильный звук · серия начинается заново</small></div>`;
+      else msg = `<div class="tmsg">Вы спели <span class="sv co">${nHtml(nName(r.sung))}</span> — нужна <span class="sv aq">${nHtml(nName(r.exp.n))}</span>${r.exp.lbl ? " (" + esc(r.exp.lbl) + ")" : ""}<small>ошибка на ${TR.pos + 1}-м звуке · ♪ звучит задание и правильный ответ</small></div>`;
       act = r.ok ? `<button class="sq" id="trPlay" aria-label="Послушать ещё раз">${TICO.piano}</button><button class="go" id="trNext">Дальше ${TICO.play}</button>`
         : `<button class="sq" id="trPlay" aria-label="Послушать правильно">${TICO.piano}</button><button class="go ghost" id="trSkip">${TICO.skip} Другое</button><button class="go" id="trAgain">Ещё раз</button>`;
+      if (!r.ok && !r.pcOk && !r.quiz && r.sungM != null) {
+        const need = k.int ? k.seq[0].m : r.exp.m, base = k.int ? k.anchor.m : r.base ? r.base.m + 12 * Math.round((need - r.base.m) / 12) : null;
+        mid = trKeys(base, need, r.sungM);
+      }
     }
-    const keys = ph === "res" && !r.ok && !r.pcOk ? trKeys(k, r) : "";
     v.innerHTML = head + `
-      <div class="ttask"><span class="iv">${esc(k.code)}${k.d > 0 ? "↑" : "↓"}</span><p>от <b>${nHtml(nFull(k.s))}</b><br>${esc(TFULL[k.code])} ${k.d > 0 ? "вверх" : "вниз"}</p><button class="play" id="trPlay2" aria-label="Стартовый звук">${TICO.play}</button></div>
+      <div class="ttask"><span class="iv${k.big.length > 5 ? " sm" : ""}">${k.big}</span><p>${k.l1}<br>${esc(k.l2)}</p><button class="play" id="trPlay2" aria-label="Подсказка">${TICO.play}</button></div>
+      ${k.seq.length > 1 ? `<div class="tchips" id="trChips"></div>` : ""}
       <div class="gauge g-${cls}">${trGaugeSvg()}${face}</div>
-      ${keys || trTraceHtml(cls)}
+      ${mid || trTraceHtml(cls)}
       ${msg}
       <div class="act">${act}</div>`;
-    if (ph === "res") trPath(TR.res.at);
-    if (ph === "res") trNeedle(r.ok || r.pcOk ? r.cents : (r.cents < 0 ? -50 : 50), r.ok ? "sg" : "co");
+    trChips();
+    if (ph === "res" && !r.quiz && r.mf != null) { trPath(r.at); trNeedle(r.ok || r.pcOk ? r.cents : (r.cents < 0 ? -50 : 50), r.ok ? "sg" : "co"); }
+    if (ph === "res" && r.ok) trPath(r.at);
+    v.querySelectorAll("[data-q]").forEach(b => b.onclick = () => trQuiz(+b.dataset.q));
   }
   const on = (id, f) => { const b = v.querySelector(id); if (b) b.onclick = f; };
-  on("#trStart", () => { unlockAudio(); TR.streak = 0; TR.offered = false; trGo(false); });
+  on("#trStart", () => { unlockAudio(); TR.streak = 0; TR.offered = false; TR.clean0 = 0; TR.k94 = null; trGo(false); });
   on("#trSes", () => { startWork(); renderTrn(); toast("Занятие идёт · " + S.set.work + " мин"); });
-  on("#trPlay", () => { if (TR.phase === "res") { const kk = TR.task; pianoPlay(TR.res.ok ? [[kk.sm, 0], [kk.tm, .75]] : [[kk.sm, 0], [kk.tm, .75]], .9); } else { trPlayTask(); TR.t0 = performance.now(); } });
-  on("#trPlay2", () => { trPlayTask(); if (TR.phase === "listen") { TR.ignT = performance.now() + 1200; TR.t0 = performance.now(); } });
+  on("#trPlay", () => { if (TR.phase === "res") { pianoStop(); pianoPlay(TR.task.verify, .9); } else { trPlayTask(); TR.ignT = performance.now() + 1500; TR.t0 = performance.now(); } });
+  on("#trPlay2", () => { trPlayTask(); if (TR.phase === "listen") { TR.ignT = performance.now() + 1500; TR.t0 = performance.now(); } });
   on("#trSkip", () => { TR.streak = 0; trGo(false); });
   on("#trNext", () => trGo(false));
   on("#trAgain", () => trGo(true));
@@ -376,13 +543,19 @@ function renderTrn() {
   on("#trSet", openRange);
 }
 function trPickLevel() {
-  const cur = TR.lv, e = ex(S.cur.ex);
+  const s = TR.sel, e = ex(S.cur.ex);
+  const row = (attr, on, a, b) => `<button class="num pick ${on ? "on" : ""}" ${attr}><span>${esc(a)}</span><span class="pv">${esc(b)}</span></button>`;
+  const exRows = [7, 8, 9].map(lv => `<div class="lbl">Уровень ${lv} · ${esc(LEVELS[lv - 1][1])}</div>` +
+    EX.filter(x => x.lv === lv && TGEN[x.id] || x.id === "9.5" && lv === 9).map(x => row(`data-x="${x.id}"`, s.k === "ex" && s.id === x.id, x.id + " " + x.name.split(" — ")[0], "")).join("")).join("");
   openSheet(`<div class="ttl" style="font-size:28px">Что тренировать</div>
-    <button class="num pick ${!cur ? "on" : ""}" data-l="0"><span>Текущее упражнение</span><span class="pv">${esc(e.id + " " + e.name.split(" — ")[0])}</span></button>
-    ${Object.entries(TLVN).map(([n, t]) => `<button class="num pick ${+n === cur ? "on" : ""}" data-l="${n}"><span>Уровень ${n} · ${t}</span><span class="pv">${TPOOL[n].join(", ")}</span></button>`).join("")}
-    <button class="num pick ${cur === 7 ? "on" : ""}" data-l="7"><span>Все интервалы вперемешку</span><span class="pv">уровни 1–6</span></button>
-    <p class="sub" style="margin-top:12px">Аккорды и ступени лада (уровни 7–9) появятся в тренажёре позже.</p>`, sh => {
-    sh.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { TR.lv = +b.dataset.l; TR.streak = 0; TR.offered = false; closeSheet(); if (TR.phase === "idle" || TR.phase === "nomic") renderTrn(); else trGo(false); });
+    ${row(`data-l="0"`, s.k === "cur", "Текущее упражнение", e.id + " " + e.name.split(" — ")[0])}
+    <div class="lbl">Интервалы</div>
+    ${Object.entries(TLVN).map(([n, t]) => row(`data-l="${n}"`, s.k === "lv" && s.lv === +n, "Уровень " + n + " · " + t, TPOOL[n].join(", "))).join("")}
+    ${row(`data-l="7"`, s.k === "lv" && s.lv === 7, "Все интервалы вперемешку", "уровни 1–6")}
+    ${exRows}`, sh => {
+    const pick = sel => { TR.sel = sel; TR.streak = 0; TR.offered = false; TR.clean0 = 0; TR.k94 = null; TR.run = null; closeSheet(); if (TR.phase === "idle" || TR.phase === "nomic") renderTrn(); else trGo(false); };
+    sh.querySelectorAll("[data-l]").forEach(b => b.onclick = () => pick(+b.dataset.l ? {k: "lv", lv: +b.dataset.l} : {k: "cur"}));
+    sh.querySelectorAll("[data-x]").forEach(b => b.onclick = () => pick({k: "ex", id: b.dataset.x}));
   });
 }
 
@@ -464,7 +637,7 @@ function trnDayHtml(day) {
   if (!list.length) return "";
   return `<div class="lbl" style="margin-top:18px">Тренажёр</div>` + list.slice().reverse().map(r => {
     const errs = Object.entries(r.err || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => k + (n > 1 ? " ×" + n : "")).join(", ");
-    return `<div class="log"><span class="tm">${hhmm(r.ts)}</span><div><b><i class="${r.ok / r.n >= .9 ? "g" : r.ok / r.n >= .6 ? "y" : "r"}"></i>${esc(r.lv <= 6 ? "Уровень " + r.lv + " · " + TLVN[r.lv] : "Все интервалы")}</b>
+    return `<div class="log"><span class="tm">${hhmm(r.ts)}</span><div><b><i class="${r.ok / r.n >= .9 ? "g" : r.ok / r.n >= .6 ? "y" : "r"}"></i>${esc(r.lbl || (r.lv <= 6 ? "Уровень " + r.lv + " · " + TLVN[r.lv] : "Все интервалы"))}</b>
       <p>${r.ok} из ${r.n} верно (${Math.round(r.ok / r.n * 100)}%)${errs ? " · ошибки: " + esc(errs) : ""}</p></div></div>`;
   }).join("");
 }
@@ -492,12 +665,8 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 #v-trn .gauge .zone{stroke:color-mix(in srgb,var(--aq) 16%,transparent)}
 #v-trn .gauge text{fill:var(--mut);font:700 10px var(--sans);text-anchor:middle}
 #v-trn .gauge text.acc{font:600 20px var(--serif)}
-#trNd line,#trNd circle{transition:none}
-#trNd.aq line{stroke:var(--aq)}#trNd.aq circle{fill:var(--aq)}
-#trNd.ac line{stroke:var(--acc)}#trNd.ac circle{fill:var(--acc)}
-#trNd.co line{stroke:var(--co)}#trNd.co circle{fill:var(--co)}
-#trNd.sg line{stroke:var(--sg)}#trNd.sg circle{fill:var(--sg)}
-#trNd.mu line{stroke:var(--mut)}#trNd.mu circle{fill:var(--mut)}
+#v-trn .gauge #trNd line{stroke:var(--acc);opacity:1}#v-trn .gauge #trNd path{fill:var(--acc)}
+#trNd{filter:drop-shadow(0 0 5px var(--accG))}
 #v-trn .face{position:absolute;left:50%;top:30%;width:48%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:var(--face);box-shadow:var(--faceSh);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 #v-trn .face.big{position:relative;left:auto;top:auto;transform:none;width:120px;margin:22px auto 0}
 #v-trn .face .nt{font:500 min(58px,15vw) var(--serif);line-height:.9}
@@ -550,5 +719,15 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .tmic.live .m{animation:tpul 1.2s ease-in-out infinite}
 @keyframes tpul{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--co) 16%,transparent)}}
 .tmic p{font-size:12.5px;color:var(--mut);line-height:1.35;flex:1}.tmic b{color:var(--txt)}
+.tchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;justify-content:center}
+.tchips span{font-size:12px;font-weight:700;padding:4px 8px;border-radius:10px;border:1px solid var(--line2);color:var(--mut);display:flex;gap:4px;align-items:baseline}
+.tchips span b{font-size:9.5px;letter-spacing:.06em;opacity:.8}
+.tchips span.ok{background:color-mix(in srgb,var(--sg) 20%,transparent);border-color:var(--sg);color:var(--sg)}
+.tchips span.on{border-color:var(--aq);color:var(--aq);box-shadow:0 0 0 3px color-mix(in srgb,var(--aq) 14%,transparent)}
+.tchips span.bad{border-color:var(--co);color:var(--co)}
+.tquiz{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+.tquiz .tag{font-size:14px;padding:12px 16px}
+.ttm{font-size:12px;color:var(--mut);font-weight:700}.ttm b{color:var(--acc);font-size:15px;font-variant-numeric:tabular-nums}
+.ttask .iv.sm{font-size:24px;min-width:0;max-width:44%}
 .num.pick.on{border-color:var(--acc)}.num.pick.on span:first-child{color:var(--acc)}
 </style>`);
