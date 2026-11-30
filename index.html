@@ -271,6 +271,10 @@ button.tag{padding:8px 12px}
 .snd.on{color:var(--acc)}
 .snd.on .mk{border-color:var(--acc);box-shadow:inset 0 0 0 4px var(--sheet);background:var(--acc)}
 .ver{margin-top:22px;text-align:center;font-size:11.5px;color:var(--mut);line-height:1.5}
+.nbtn.plus{border-color:var(--acc);color:var(--acc);font-weight:700;margin:4px 0 6px;flex-direction:column;gap:0;height:50px}
+.nbtn.plus small{font-size:10.5px;font-weight:500;color:var(--mut);letter-spacing:0}
+.nbtn.plus[hidden]{display:none}
+.hint2{text-align:center;font-size:11px;color:var(--mut);margin:6px 0 2px}
 .nbtn{width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:10px;height:46px;border-radius:14px;border:1px solid var(--line2);background:var(--surf);box-shadow:var(--in),var(--sh1);font-size:14px;font-weight:500;letter-spacing:.03em}
 .nbtn .ic{stroke:var(--acc)}
 .nbtn:disabled{opacity:.35}
@@ -331,7 +335,7 @@ body>*{transition:opacity .18s ease-out}
 
 <script>
 "use strict";
-const VERSION = "2.4";
+const VERSION = "2.5";
 /* ---------- Программа (номера как в PDF) ---------- */
 const LEVELS = [
  [1,"Секунды",[["1.1","Секунды по хроматизму — базовое упражнение"],["1.2","Альтернатива 2б / 2м"],["1.3","Мешающий звуковой фактор на секундах"],["1.4","Переключение регистра на секунде — 8 моделей"],["1.5","Комбинаторика — гаммы из заданных интервалов"],["1.6","Тест уровня 1",1]]],
@@ -361,6 +365,14 @@ function merge(s) {
   const r = Object.assign(d, s, {set:Object.assign(d.set, s.set || {}), tm:Object.assign(d.tm, s.tm || {})});
   if (!Array.isArray(r.ses)) r.ses = [];
   if (!(r.cur && r.cur.ex in EXI)) r.cur = {ex:"1.1", st:0};
+  // 2.5: подходов и отдыха больше нет — одно занятие с общим временем, минуты копятся по этапам
+  const t = r.tm;
+  if (t.ph === "break") t.ph = "idle";
+  if (t.ph === "work" && !t.split) {
+    const n = Date.now(), done = Math.max(0, (t.paused || n) - t.start - t.acc);
+    t.split = {[r.cur.ex + "|" + r.cur.st]: done}; t.mark = t.paused ? 0 : n; t.plan = t.dur;
+  }
+  if (r.pend && !r.pend.parts) r.pend = {parts:[{ex:r.pend.ex, st:r.pend.st, ms:r.pend.ms}], end:r.pend.end, late:r.pend.late, plan:r.set.work * 60000};
   return r;
 }
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return merge(s); } catch (e) {} return clone(DEF); }
@@ -406,7 +418,9 @@ function advanceCur() {
   if (p) S.cur = {ex:p[0], st:p[1]};
 }
 const todaySes = () => { const t = startOfDay(now()); return S.ses.filter(s => s.ts >= t); };
-const fullToday = () => todaySes().filter(s => s.full).length;
+// Сколько полных занятий в списке записей (одно занятие = несколько записей по этапам с общим g)
+const fullN = list => new Set(list.filter(s => s.full).map(s => s.g || s.id)).size;
+const fullToday = () => fullN(todaySes());
 function streak() {
   const days = new Set(S.ses.filter(s => s.full).map(s => dkey(s.ts)));
   let d = startOfDay(now()), n = 0;
@@ -560,7 +574,7 @@ async function wake(on) {
 let persisted = false;
 function persist() { if (persisted) return; persisted = true; try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {} }
 
-/* ---------- APK: системный будильник на конец подхода/отдыха ---------- */
+/* ---------- APK: системный будильник на конец занятия ---------- */
 var CAP = window.Capacitor, NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
 var LN = NATIVE ? CAP.Plugins.LocalNotifications : null;
 var alarmKey = "", chans = new Set(), askedPerm = false;
@@ -568,7 +582,7 @@ async function chan(snd) {
   const id = (S.set.sound ? "snd_" + snd : "silent") + (S.set.vibe ? "_v" : "");
   if (!chans.has(id)) {
     const name = S.set.sound ? "Сигнал: " + (SND[snd] || SOUNDS[0])[1] : "Без звука";
-    await LN.createChannel({id, name, description:"Конец подхода и отдыха", importance:5, visibility:1, vibration:S.set.vibe,
+    await LN.createChannel({id, name, description:"Время занятия вышло", importance:5, visibility:1, vibration:S.set.vibe,
       ...(S.set.sound ? {sound:(SND[snd] ? (snd.startsWith("f_") ? snd : "s_" + snd) : "s_bell") + ".mp3"} : {})});
     chans.add(id);
   }
@@ -576,8 +590,8 @@ async function chan(snd) {
 }
 function syncAlarm() {
   if (!LN || !S.tm) return;
-  const t = S.tm, on = t.ph !== "idle" && !t.paused, at = on ? t.start + t.acc + t.dur : 0;
-  const snd = t.ph === "break" ? S.set.sndBreak : S.set.sndWork;
+  const t = S.tm, on = t.ph === "work" && !t.paused, at = on ? t.start + t.acc + t.dur : 0;
+  const snd = S.set.sndWork;
   const key = on ? [t.ph, at, snd, S.set.sound, S.set.vibe].join("|") : "";
   if (key === alarmKey) return; alarmKey = key;
   (async () => {
@@ -585,10 +599,9 @@ function syncAlarm() {
       await LN.cancel({notifications:[{id:1}]});
       if (!on || at <= now()) return;
       if (!askedPerm) { askedPerm = true; const p = await LN.checkPermissions(); if (p.display !== "granted") await LN.requestPermissions(); }
-      const work = t.ph === "work";
       await LN.schedule({notifications:[{id:1, channelId:await chan(snd),
-        title: work ? "Подход окончен" : "Отдых окончен",
-        body: work ? "Откройте приложение и отметьте итог" : "Можно начинать следующий подход",
+        title: "Время занятия вышло",
+        body: "Можно добавить минуту или завершить и отметить итог",
         schedule:{at:new Date(at), allowWhileIdle:true}, smallIcon:"ic_stat_note", iconColor:"#C8A575", autoCancel:true}]});
     } catch (e) { console.warn("alarm", e); }
   })();
@@ -598,36 +611,63 @@ function syncAlarm() {
 const T = () => S.tm;
 const elapsed = () => T().ph === "idle" ? 0 : (T().paused || now()) - T().start - T().acc;
 const remain = () => Math.max(0, T().dur - elapsed());
+// Занятие — одно общее время на все этапы. Фазы: idle → work (можно пауза) → over (время вышло: +1 мин или завершить).
+// Минуты копятся по этапам: split["1.1|0"] = мс; mark — с какого момента идёт текущий отрезок (0 — пауза/время вышло).
+const partKey = () => S.cur.ex + "|" + S.cur.st;
+function flush(at = now()) {
+  const t = T();
+  if (t.ph === "work" && t.mark) { const k = partKey(); t.split[k] = (t.split[k] || 0) + Math.max(0, at - t.mark); t.mark = at; }
+}
+const partMs = k => { const t = T(); return (t.split && t.split[k] || 0) + (t.ph === "work" && t.mark && k === partKey() ? Math.max(0, now() - t.mark) : 0); };
+// Перейти к упражнению/этапу; во время занятия время дальше идёт на новый этап
+function switchTo(id, st) { flush(); S.cur = {ex:id, st}; save(); }
 function startWork() {
   unlockAudio(); persist();
-  Object.assign(S.tm, {ph:"work", start:now(), paused:0, acc:0, dur:S.set.work * 60000});
-  save(); wake(true); renderSes();
-}
-function startBreak(long) {
-  Object.assign(S.tm, {ph:"break", start:now(), paused:0, acc:0, dur:(long ? S.set.long : S.set.brk) * 60000, long:!!long});
+  const n = now();
+  Object.assign(S.tm, {ph:"work", start:n, paused:0, acc:0, dur:S.set.work * 60000, plan:S.set.work * 60000, split:{}, mark:n});
   save(); wake(true); renderSes();
 }
 function togglePause() {
   const t = T();
-  if (t.paused) { t.acc += now() - t.paused; t.paused = 0; wake(true); } else { t.paused = now(); wake(false); }
+  if (t.paused) { t.acc += now() - t.paused; t.paused = 0; t.mark = now(); wake(true); } else { flush(); t.mark = 0; t.paused = now(); wake(false); }
   save(); renderSes();
 }
-function finishWork(early) {
-  const t = T(), el = early ? elapsed() : t.dur, end = early ? now() : t.start + t.acc + t.dur;
-  S.pend = {ex:S.cur.ex, st:S.cur.st, ms:el, end, late:!early && now() - end > 90000};
-  t.ph = "idle"; t.paused = 0; save(); wake(false);
-  if (!early && !S.pend.late) ring("work");
+function addMinute() {
+  const t = T();
+  if (t.ph === "over") { t.acc += now() - t.paused; t.paused = 0; t.mark = now(); t.ph = "work"; wake(true); }
+  t.dur += 60000; save(); renderSes();
+  if (navigator.vibrate) navigator.vibrate(8);
+}
+function timeOver() {
+  const t = T(), end = t.start + t.acc + t.dur, late = now() - end > 90000;
+  flush(end); Object.assign(t, {ph:"over", mark:0, paused:end}); save(); wake(false);
+  if (!late) ring("work");
+  renderSes();
+}
+function finishWork() {
+  const t = T();
+  if (t.ph === "work") flush();
+  const end = t.ph === "over" ? t.paused : t.paused || now();
+  let parts = Object.entries(t.split || {}).map(([k, ms]) => { const [id, st] = k.split("|"); return {ex:id, st:+st, ms}; });
+  // случайные переключения (меньше 30 с) не записываем, если было что-то длиннее
+  if (parts.some(p => p.ms >= 30000)) parts = parts.filter(p => p.ms >= 30000);
+  S.pend = {parts, end, late:t.ph === "over" && now() - end > 90000, plan:t.plan || t.dur};
+  Object.assign(t, {ph:"idle", paused:0, mark:0}); save(); wake(false);
   renderSes(); openReport();
+}
+// Отметить текущий этап пройденным и перейти к следующему (снять отметку — нажать на этап)
+function stageDone() {
+  const id = S.cur.ex, st = S.cur.st;
+  flush(); setClosed(id, st, true);
+  const sts = stagesOf(ex(id)), i = sts.indexOf(st);
+  const nx = sts.slice(i + 1).concat(sts.slice(0, i)).find(x => !isClosed(id, x));  // следующий по порядку незакрытый
+  if (nx !== undefined) S.cur.st = nx; else advanceCur();
+  save(); renderSes();
+  toast(stName(st) + " пройден" + (S.cur.ex === id && S.cur.st !== st ? " · дальше " + stName(S.cur.st) : "") + ". Нажмите на этап, чтобы снять отметку");
 }
 function tick() {
   const t = T();
-  if (t.ph !== "idle" && !t.paused && remain() <= 0) {
-    if (t.ph === "work") return finishWork(false);
-    const late = now() - (t.start + t.acc + t.dur) > 90000;
-    t.ph = "idle"; save(); wake(false); renderSes();
-    if (!late) { ring("break"); toast("Отдых окончен — можно начинать"); }
-    return;
-  }
+  if (t.ph === "work" && !t.paused && remain() <= 0) return timeOver();
   updDial();
 }
 document.addEventListener("visibilitychange", () => {
@@ -643,14 +683,14 @@ function weekData() {
   return days;
 }
 function graphSvg(days) {
-  const W = 320, H = 112, top = 14, bot = 10, mx = Math.max(S.set.goal * S.set.work, ...days.map(d => d.min), 1);
+  const W = 320, H = 112, top = 14, bot = 10, mx = Math.max(S.set.work, ...days.map(d => d.min), 1);
   const P = days.map((d, i) => [W / 14 + i * W / 7, H - bot - (H - top - bot) * d.min / mx]);
   let p = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
   for (let i = 0; i < P.length - 1; i++) {
     const a = P[i - 1] || P[i], b = P[i], c = P[i + 1], d = P[i + 2] || c;
     p += ` C${(b[0] + (c[0] - a[0]) / 6).toFixed(1)} ${(b[1] + (c[1] - a[1]) / 6).toFixed(1)},${(c[0] - (d[0] - b[0]) / 6).toFixed(1)} ${(c[1] - (d[1] - b[1]) / 6).toFixed(1)},${c[0].toFixed(1)} ${c[1].toFixed(1)}`;
   }
-  const gy = H - bot - (H - top - bot) * S.set.goal * S.set.work / mx, L = P[6];
+  const gy = H - bot - (H - top - bot) * S.set.work / mx, L = P[6];
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="gfa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".38"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs>
     <line x1="0" x2="${W}" y1="${gy.toFixed(1)}" y2="${gy.toFixed(1)}" stroke="var(--txt2)" stroke-dasharray="4 5" opacity=".45" vector-effect="non-scaling-stroke"/>
     <path d="${p} L${P[6][0]} ${H} L${P[0][0]} ${H}Z" fill="url(#gfa)"/>
@@ -661,7 +701,7 @@ function graphSvg(days) {
 function knobHtml() {
   const v = S.set.work, labels = [10, 20, 30, 40, 50, 60];
   const sc = labels.map(x => { const a = knAngle(x) * Math.PI / 180; return `<span class="${x === v ? "on" : ""}" style="left:${(50 + 44 * Math.sin(a)).toFixed(1)}%;top:${(50 - 44 * Math.cos(a)).toFixed(1)}%">${x}</span>`; }).join("");
-  return `<div class="knw" id="knob" role="slider" aria-label="Длина подхода, минут" aria-valuemin="${KN.min}" aria-valuemax="${KN.max}" aria-valuenow="${v}" tabindex="0">
+  return `<div class="knw" id="knob" role="slider" aria-label="Длина занятия, минут" aria-valuemin="${KN.min}" aria-valuemax="${KN.max}" aria-valuenow="${v}" tabindex="0">
     <span class="ptr"></span><div class="sc">${sc}</div><div class="knob knurl"></div><div class="knob cap" id="kcap" style="transform:translate(-50%,-50%) rotate(${knAngle(v)}deg)"><i></i></div></div>`;
 }
 function bindKnob() {
@@ -693,20 +733,30 @@ function updDial() {
     const p = Math.min(1, elapsed() / t.dur), n = Math.round(p * 60);
     td.querySelectorAll("line").forEach((l, i) => l.classList.toggle("on", i < n));
   }
-  const nt = $("#nvT"); if (nt) nt.textContent = ph === "idle" ? "" : (t.paused ? "пауза " : ph === "break" ? "отдых " : "") + mmss(rem);
-  document.title = ph === "idle" ? "Сольфеджио VOXX" : mmss(rem) + (ph === "break" ? " · отдых" : " · занятие");
+  const nt = $("#nvT"); if (nt) nt.textContent = ph === "idle" ? "" : ph === "over" ? "время вышло" : (t.paused ? "пауза " : "") + mmss(rem);
+  document.title = ph === "idle" ? "Сольфеджио VOXX" : ph === "over" ? "Время вышло · занятие" : mmss(rem) + " · занятие";
+  const pt = $("#parts"); if (pt) pt.textContent = partsText();
+  const pl = $("#bPlus"); if (pl) pl.hidden = !(ph === "over" || rem <= 5 * 60000);
 }
 const PLAY = `<svg width="13" height="15" viewBox="0 0 14 16"><path d="M2 1.5v13L13 8z"/></svg>`;
 const PAUSE = `<svg width="13" height="15" viewBox="0 0 14 16"><rect x="1" y="1" width="4" height="14" rx="1"/><rect x="9" y="1" width="4" height="14" rx="1"/></svg>`;
+// Минуты по этапам текущего занятия: «Э1 4 · Э2 1 мин»
+function partsText() {
+  const t = T(); if (t.ph === "idle") return "";
+  const keys = Object.keys(t.split || {}); if (!keys.includes(partKey())) keys.push(partKey());
+  const one = new Set(keys.map(k => k.split("|")[0])).size === 1;
+  const txt = keys.map(k => { const [id, st] = k.split("|"), m = Math.floor(partMs(k) / 60000); return { m, s:(one ? "" : id + " ") + stName(+st) + " " + m }; })
+    .filter((x, i) => x.m > 0 || keys[i] === partKey()).map(x => x.s);
+  return txt.join(" · ") + " мин";
+}
 function renderSes() {
-  const v = $("#v-ses"), e = ex(S.cur.ex), t = T(), ph = t.ph, goal = S.set.goal, done = fullToday();
-  const n = done + 1;
+  const v = $("#v-ses"), e = ex(S.cur.ex), t = T(), ph = t.ph, done = fullToday();
   const seg = stagesOf(e).map(st => `<button data-st="${st}" class="${S.cur.st === st ? "on" : ""} ${isClosed(e.id, st) ? "cl" : ""}">${STG[st][0]}<small>${STG[st][1]}</small></button>`).join("");
-  const dots = Array.from({length:Math.min(goal, 8)}, (_, i) => `<i class="${i < done ? "f" : i === done && ph === "work" ? "n" : ""}"></i>`).join("");
   const np = nextPair(S.cur.ex, S.cur.st), sk = streak();
   const stN = stagesOf(e).length, stC = stagesOf(e).filter(st => isClosed(e.id, st)).length;
   const last = sesOf(e.id).slice(-1)[0];
   const notesBtn = `<button class="sq" id="bNotes" aria-label="Ноты" ${hasNotes(e.id) ? "" : "disabled"}><svg class="ic"><use href="#i-note"/></svg></button>`;
+  const nextBtn = np ? `<button class="next" id="bNext"><span>Дальше: <b>${esc(np[0] + " " + ex(np[0]).name.split(" — ")[0] + " · " + stName(np[1]))}</b></span><svg class="ic"><use href="#i-chev"/></svg></button>` : `<div class="next">Вся программа закрыта</div>`;
   let html;
   if (ph === "idle") {
     const wk = weekData(), tot = wk.reduce((m, d) => m + d.min, 0);
@@ -715,39 +765,42 @@ function renderSes() {
     <div class="graph">${graphSvg(wk)}</div>
     <div class="gdays">${wk.map((d, i) => `<span class="${i === 6 ? "td" : ""}">${["вс","пн","вт","ср","чт","пт","сб"][new Date(d.ts).getDay()]}</span>`).join("")}</div>
     <div class="mid">${knobHtml()}
-      <div class="side"><span class="k">Подход ${n} из ${goal}</span><span class="big" id="tt"></span>
-        <div class="dots">${dots}</div>
-        <span class="k" style="margin-top:10px">Серия</span><span class="md">${sk} ${plural(sk, ["день","дня","дней"])}</span>
-        <span class="hint">крутите ручку —<br>длина подхода</span></div></div>
+      <div class="side"><span class="k">Занятие</span><span class="big" id="tt"></span>
+        <span class="k" style="margin-top:10px">Серия</span><span class="md">${sk} ${plural(sk, ["день","дня","дней"])}</span></div></div>
     <div class="seg ${e.t ? "one" : ""}">${seg}</div>
     <button class="ex card" id="exBtn"><div class="rw"><span class="k">Уровень ${e.lv} · ${esc(e.lvName)}</span><span class="dt"></span></div>
       <b>${esc(e.id + " " + e.name)}</b>
       <div class="rw" style="margin-top:3px"><span class="s2">${STG[S.cur.st][0]} · ${STG[S.cur.st][1]}</span><span class="s3">${stC}/${stN} ${plural(stN, ["этап","этапа","этапов"])}</span></div>
       <div class="pbar"><i style="width:${Math.round(stC / stN * 100)}%"></i></div>
       <p>${last ? "Последнее: " + new Date(last.ts).toLocaleDateString("ru-RU", {day:"numeric", month:"short"}) + " · " + mins(last.ms) + " мин · " + esc(resText(last)) : "Ещё не занимались"}</p></button>
-    <div class="act">${notesBtn}<button class="go" id="bMain">${PLAY}Начать подход</button></div>
-    ${np ? `<button class="next" id="bNext"><span>Дальше: <b>${esc(np[0] + " " + ex(np[0]).name.split(" — ")[0] + " · " + stName(np[1]))}</b></span><svg class="ic"><use href="#i-chev"/></svg></button>` : `<div class="next">Вся программа закрыта</div>`}
-    ${done >= goal ? `<div class="motto">Голос — это навык. И его нужно развивать.</div>` : ""}`;
+    <div class="act">${notesBtn}<button class="go" id="bMain">${PLAY}Начать занятие</button></div>
+    ${nextBtn}
+    ${done >= 1 ? `<div class="motto">Голос — это навык. И его нужно развивать.</div>` : ""}`;
   } else {
-    const label = ph === "work" ? (t.paused ? "Пауза · подход " + n : "Подход " + n + " из " + goal) : (t.long ? "Большой отдых" : "Отдых");
+    const over = ph === "over";
+    const label = over ? "Время вышло" : t.paused ? "Пауза · " + stName(S.cur.st) : "Занятие · " + stName(S.cur.st) + " " + STG[S.cur.st][1];
     const ticks = Array.from({length:60}, (_, i) => { const a = i * 6 * Math.PI / 180, r1 = 140, r2 = i % 5 ? 131 : 125;
       return `<line class="${i % 5 ? "" : "b"}" x1="${(145 + r1 * Math.sin(a)).toFixed(1)}" y1="${(145 - r1 * Math.cos(a)).toFixed(1)}" x2="${(145 + r2 * Math.sin(a)).toFixed(1)}" y2="${(145 - r2 * Math.cos(a)).toFixed(1)}"/>`; }).join("");
-    const b1 = ph === "break" ? "Пропустить" : t.paused ? PLAY + "Продолжить" : PAUSE + "Пауза";
+    const b1 = over ? "Завершить занятие" : t.paused ? PLAY + "Продолжить" : PAUSE + "Пауза";
+    const added = Math.round((t.dur - (t.plan || t.dur)) / 60000);
     html = `
     <div class="k lbl0">${esc(label)}</div>
-    <div class="tdial ${ph === "break" ? "brk" : ""}" id="tdial"><svg viewBox="0 0 290 290">${ticks}</svg>
-      <div class="face"><div class="t" id="tt"></div><div class="l">${ph === "break" ? "до конца отдыха" : t.paused ? "на паузе" : "осталось"}</div></div></div>
+    <div class="tdial" id="tdial"><svg viewBox="0 0 290 290">${ticks}</svg>
+      <div class="face"><div class="t" id="tt"></div><div class="l">${over ? "добавьте минуту или завершите" : t.paused ? "на паузе" : "осталось"}</div></div></div>
+    <button class="nbtn plus" id="bPlus" hidden>+ 1 минута${added > 0 ? `<small>добавлено ${added} мин</small>` : ""}</button>
     <div class="seg ${e.t ? "one" : ""}">${seg}</div>
     <div class="rows">
       <div class="rws"><span>Упражнение</span><b>${esc(e.id + " " + e.name.split(" — ")[0])}</b></div>
-      <div class="rws"><span>Сигнал в конце</span><b>${esc((SND[ph === "break" ? S.set.sndBreak : S.set.sndWork] || SOUNDS[0])[1])}</b></div>
-      <div class="rws"><span>${ph === "break" ? "Дальше" : "Отдых после"}</span><b>${ph === "break" ? "подход " + n : breakLen() + " мин"}</b></div>
+      <div class="rws"><span>По этапам</span><b id="parts">${esc(partsText())}</b></div>
+      <div class="rws"><span>Сигнал в конце</span><b>${esc((SND[S.set.sndWork] || SOUNDS[0])[1])}</b></div>
     </div>
     <div class="act">
-      <button class="sq" id="bReset" aria-label="Сбросить" ${ph === "work" ? "" : "disabled"}><svg class="ic"><use href="#i-reset"/></svg></button>
+      <button class="sq" id="bStage" aria-label="Этап пройден" ${isClosed(e.id, S.cur.st) ? "disabled" : ""}><svg class="ic"><use href="#i-check"/></svg></button>
       <button class="go" id="bMain">${b1}</button>
-      <button class="sq" id="bDone" aria-label="Отметить сейчас" ${ph === "work" ? "" : "disabled"}><svg class="ic"><use href="#i-check"/></svg></button>
+      <button class="sq" id="bFinish" aria-label="Завершить занятие" ${over ? "disabled" : ""}><svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" rx="2" fill="currentColor"/></svg></button>
     </div>
+    <div class="hint2">✓ — этап пройден · ■ — завершить занятие</div>
+    ${nextBtn}
     <button class="nbtn" id="bNotes" ${hasNotes(e.id) ? "" : "disabled"}><svg class="ic"><use href="#i-note"/></svg>${hasNotes(e.id) ? "Ноты · " + e.id : "Нот к этому упражнению нет"}</button>`;
   }
   v.innerHTML = html;
@@ -756,16 +809,17 @@ function renderSes() {
   on("#exBtn", () => openExercise(e.id));
   on("#bNotes", () => openNotes(e.id));
   v.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
-    if (T().ph === "work") return toast("Сначала закончите подход");
-    S.cur.st = +b.dataset.st; save(); renderSes();
+    const st = +b.dataset.st;
+    // Нажатие на пройденный этап снимает отметку (если нажали «пройден» по ошибке)
+    if (isClosed(e.id, st)) { setClosed(e.id, st, false); toast("Отметка снята · " + stName(st)); }
+    else if (st === S.cur.st) return;
+    switchTo(e.id, st); renderSes();
   });
-  on("#bMain", () => { const ph = T().ph; if (ph === "idle") startWork(); else if (ph === "break") { T().ph = "idle"; save(); wake(false); renderSes(); } else togglePause(); });
-  on("#bReset", () => { if (confirm("Сбросить подход? Время не сохранится.")) { T().ph = "idle"; save(); wake(false); renderSes(); } });
-  on("#bDone", () => finishWork(true));
-  on("#bNext", () => {
-    if (T().ph === "work") return toast("Сначала закончите подход");
-    S.cur = {ex:np[0], st:np[1]}; save(); renderSes();
-  });
+  on("#bMain", () => { const ph = T().ph; if (ph === "idle") startWork(); else if (ph === "over") finishWork(); else togglePause(); });
+  on("#bPlus", addMinute);
+  on("#bStage", stageDone);
+  on("#bFinish", () => { if (confirm("Завершить занятие и отметить итог?")) finishWork(); });
+  on("#bNext", () => { switchTo(np[0], np[1]); renderSes(); });
 }
 
 /* ---------- Оформление: светлое / тёмное / как в телефоне ---------- */
@@ -823,74 +877,63 @@ function closeSheet() { $("#ov").hidden = true; const f = onClose; onClose = nul
   sh.addEventListener("touchend", end); sh.addEventListener("touchcancel", end);
 })();
 
-/* Итог подхода */
+/* Итог занятия: по каждому этапу — минуты, результат и отметка «пройден» */
 function openReport() {
   const p = S.pend; if (!p) return;
-  const e = ex(p.ex), test = p.st === 3, full = p.ms >= 0.8 * S.set.work * 60000;
-  const prev = sesOf(p.ex, p.st).slice(-1)[0];
-  const st = {r:null, e:null, chk:false, touched:false};
+  const parts = p.parts || [], total = parts.reduce((a, x) => a + x.ms, 0), full = total >= 0.8 * p.plan;
+  const st = parts.map(x => ({r:null, e:null, chk:isClosed(x.ex, x.st)}));
+  const block = (x, i) => {
+    const e = ex(x.ex), test = x.st === 3;
+    return `<div class="part">
+      <div class="lbl" style="margin-top:14px">${esc(e.id + " " + e.name.split(" — ")[0])} · ${STG[x.st][0]} ${STG[x.st][1]} · ${mins(x.ms)} мин</div>
+      ${test ? `<div class="res err">${Array.from({length:11}, (_, k) => `<button data-i="${i}" data-e="${k}">${k}</button>`).join("")}</div>
+                <div class="info" data-ti="${i}">Ошибок из 10. Тест закрывается сам, если ошибок не больше одной.</div>`
+        : `<div class="res"><button data-i="${i}" data-r="0">Чисто<small>без ошибок</small></button><button data-i="${i}" data-r="1">1 ошибка<small>почти</small></button><button data-i="${i}" data-r="2">2+<small>повторить</small></button></div>
+           <button class="chk" data-c="${i}"><span class="box"><svg width="13" height="11" viewBox="0 0 13 11"><path d="M1 5.5l3.5 3.5L12 1.5" stroke="currentColor" stroke-width="2" fill="none"/></svg></span>
+           <span><b>Этап пройден</b><p>Отметьте, когда этап получается уверенно.</p></span></button>`}</div>`;
+  };
   const html = `
     <div class="ttl" style="font-size:30px">Что <em>сделано</em>?</div>
-    <div class="sub">${esc(e.id + " " + e.name.split(" — ")[0])} · ${STG[p.st][0]} ${STG[p.st][1]} · ${mins(p.ms)} мин</div>
-    ${p.late ? `<div class="warn">Подход закончился в ${hhmm(p.end)}.</div>` : ""}
-    ${!full ? `<div class="warn">Меньше 80% времени — подход сохранится с фактическими минутами, но не войдёт в цель дня и серию.</div>` : ""}
-    <div class="lbl">${test ? "Ошибок из 10" : "Результат"}</div>
-    ${test ? `<div class="res err">${Array.from({length:11}, (_, i) => `<button data-e="${i}">${i}</button>`).join("")}</div>`
-      : `<div class="res"><button data-r="0">Чисто<small>без ошибок</small></button><button data-r="1">1 ошибка<small>почти</small></button><button data-r="2">2+<small>повторить</small></button></div>`}
-    ${test ? `<div class="info" id="tInfo">Тест закрывается сам, если ошибок не больше одной.</div>`
-      : `<button class="chk" id="chk"><span class="box"><svg width="13" height="11" viewBox="0 0 13 11"><path d="M1 5.5l3.5 3.5L12 1.5" stroke="currentColor" stroke-width="2" fill="none"/></svg></span>
-         <span><b>Этап пройден</b><p id="hint">Отметьте, когда этап получается уверенно.</p></span></button>`}
+    <div class="sub">Занятие · ${mins(total)} мин${parts.length > 1 ? " · " + parts.length + " " + plural(parts.length, ["этап","этапа","этапов"]) : ""}</div>
+    ${p.late ? `<div class="warn">Время вышло в ${hhmm(p.end)}.</div>` : ""}
+    ${!full ? `<div class="warn">Меньше 80% от ${Math.round(p.plan / 60000)} мин — минуты сохранятся, но день не войдёт в серию.</div>` : ""}
+    ${parts.map(block).join("") || `<div class="empty">Время не набралось.</div>`}
     <div class="lbl">Заметка</div>
     <input class="note" id="note" maxlength="200" placeholder="например: ч4↓ путаю с 3б" autocomplete="off">
-    <button class="sbtn" id="sv1">Сохранить · отдых ${breakLen()}:00</button>
-    <button class="sbtn2" id="sv2">Сохранить без отдыха</button>
-    <button class="skip" id="sv0">Не засчитывать подход</button>`;
+    <button class="sbtn" id="sv1">Сохранить</button>
+    <button class="skip" id="sv0">Не засчитывать занятие</button>`;
   openSheet(html, sh => {
     const sync = () => {
-      sh.querySelectorAll("[data-r]").forEach(b => b.classList.toggle("on", +b.dataset.r === st.r));
-      sh.querySelectorAll("[data-e]").forEach(b => b.classList.toggle("on", +b.dataset.e === st.e));
-      const c = sh.querySelector("#chk");
-      if (c) {
-        c.classList.toggle("on", st.chk);
-        sh.querySelector("#hint").textContent = st.r === 0 && prev && prev.r === 0 ? "Два последних подхода — чисто. Можно закрывать " + STG[p.st][0] + "."
-          : isClosed(p.ex, p.st) ? "Этап уже закрыт." : "Отметьте, когда этап получается уверенно.";
-      }
-      const ti = sh.querySelector("#tInfo");
-      if (ti) ti.textContent = st.e == null ? "Тест закрывается сам, если ошибок не больше одной."
-        : st.e <= 1 ? "Не больше одной ошибки — тест зачтён, этап закроется." : "Больше одной ошибки — тест не зачтён, повторите позже.";
+      sh.querySelectorAll("[data-r]").forEach(b => b.classList.toggle("on", +b.dataset.r === st[+b.dataset.i].r));
+      sh.querySelectorAll("[data-e]").forEach(b => b.classList.toggle("on", +b.dataset.e === st[+b.dataset.i].e));
+      sh.querySelectorAll("[data-c]").forEach(b => b.classList.toggle("on", st[+b.dataset.c].chk));
+      sh.querySelectorAll("[data-ti]").forEach(d => { const x = st[+d.dataset.ti];
+        d.textContent = x.e == null ? "Ошибок из 10. Тест закрывается сам, если ошибок не больше одной."
+          : x.e <= 1 ? "Не больше одной ошибки — тест зачтён, этап закроется." : "Больше одной ошибки — тест не зачтён, повторите позже."; });
     };
-    sh.querySelectorAll("[data-r]").forEach(b => b.onclick = () => {
-      st.r = +b.dataset.r;
-      if (!st.touched) st.chk = st.r === 0 && !!prev && prev.r === 0;
-      sync();
-    });
-    sh.querySelectorAll("[data-e]").forEach(b => b.onclick = () => { st.e = +b.dataset.e; sync(); });
-    const c = sh.querySelector("#chk"); if (c) c.onclick = () => { st.chk = !st.chk; st.touched = true; sync(); };
-    sh.querySelector("#sv1").onclick = () => saveReport(st, true);
-    sh.querySelector("#sv2").onclick = () => saveReport(st, false);
-    sh.querySelector("#sv0").onclick = () => { if (confirm("Не записывать этот подход?")) { S.pend = null; save(); closeSheet(); renderSes(); } };
+    sh.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { st[+b.dataset.i].r = +b.dataset.r; sync(); });
+    sh.querySelectorAll("[data-e]").forEach(b => b.onclick = () => { st[+b.dataset.i].e = +b.dataset.e; sync(); });
+    sh.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { const x = st[+b.dataset.c]; x.chk = !x.chk; sync(); });
+    sh.querySelector("#sv1").onclick = () => saveReport(st);
+    sh.querySelector("#sv0").onclick = () => { if (confirm("Не записывать это занятие?")) { S.pend = null; save(); closeSheet(); renderSes(); } };
     sync();
   }, false);
 }
-function breakLen() { const c = fullToday() + (S.pend && S.pend.ms >= 0.8 * S.set.work * 60000 ? 1 : 0); return c > 0 && c % 4 === 0 ? S.set.long : S.set.brk; }
-function saveReport(st, withBreak) {
+function saveReport(st) {
   const p = S.pend; if (!p) return;
-  const e = ex(p.ex), test = p.st === 3, wasDone = exDone(e), before = fullToday();
-  const brk = breakLen();
-  const s = {id:now(), ts:p.end, ex:p.ex, st:p.st, ms:Math.round(p.ms), full:p.ms >= 0.8 * S.set.work * 60000,
-             r:test ? null : st.r, e:test ? st.e : null, note:$("#note").value.trim().slice(0, 200)};
-  S.ses.push(s);
-  if (wasDone) S.rev[e.id] = (S.rev[e.id] || 0) + 1;
-  const close = test ? st.e != null && st.e <= 1 : st.chk;
-  let msg = "Подход сохранён";
-  if (close && !isClosed(p.ex, p.st)) {
-    setClosed(p.ex, p.st, true); msg = STG[p.st][0] + " закрыт · " + e.id;
-    if (S.cur.ex === p.ex && S.cur.st === p.st) advanceCur();
-  }
-  S.pend = null; save(); closeSheet();
-  if (withBreak) startBreak(brk === S.set.long && S.set.long !== S.set.brk); else renderSes();
-  if (before < S.set.goal && fullToday() >= S.set.goal) msg = "Цель дня выполнена. Голос — это навык.";
-  toast(msg);
+  const before = fullToday(), total = p.parts.reduce((a, x) => a + x.ms, 0), full = total >= 0.8 * p.plan, g = now(), note = $("#note").value.trim().slice(0, 200);
+  let closed = [];
+  p.parts.forEach((x, i) => {
+    const e = ex(x.ex), test = x.st === 3, r = st[i];
+    if (exDone(e)) S.rev[e.id] = (S.rev[e.id] || 0) + 1;
+    S.ses.push({id:g + i, g, ts:p.end, ex:x.ex, st:x.st, ms:Math.round(x.ms), full, r:test ? null : r.r, e:test ? r.e : null, note});
+    const close = test ? r.e != null && r.e <= 1 : r.chk;
+    if (close && !isClosed(x.ex, x.st)) { setClosed(x.ex, x.st, true); closed.push(stName(x.st)); }
+    if (!test && !r.chk && isClosed(x.ex, x.st)) setClosed(x.ex, x.st, false);  // сняли отметку в итоге
+  });
+  if (isClosed(S.cur.ex, S.cur.st)) advanceCur();
+  S.pend = null; save(); closeSheet(); renderSes();
+  toast(before < 1 && fullToday() >= 1 ? "Занятие засчитано. Голос — это навык." : closed.length ? "Пройдено: " + closed.join(", ") : "Занятие сохранено");
 }
 
 /* Карточка упражнения */
@@ -901,16 +944,16 @@ function openExercise(id) {
     const rows = stagesOf(e).map(st => {
       const ss = sesOf(id, st), c = isClosed(id, st);
       const info = c ? "закрыт " + new Date(S.closed[id][st]).toLocaleDateString("ru-RU", {day:"numeric", month:"long"})
-        : ss.length ? ss.length + " " + plural(ss.length, ["подход","подхода","подходов"]) + " · не закрыт" : "не начат";
+        : ss.length ? mins(ss.reduce((a, x) => a + x.ms, 0)) + " мин · не закрыт" : "не начат";
       return `<div class="srow"><div><b>${STG[st][0]} · ${STG[st][1]}</b><p>${esc(info)}</p></div><button class="tag ${c ? "on" : ""}" data-t="${st}">${c ? "Открыть" : "Закрыть"}</button></div>`;
     }).join("");
     const last = all.slice(-5).reverse().map(s => `<div class="log"><span class="tm">${new Date(s.ts).toLocaleDateString("ru-RU", {day:"2-digit", month:"2-digit"})}</span><div><b><i class="${resDot(s)}"></i>${STG[s.st][0]} · ${esc(resText(s))}</b><p>${mins(s.ms)} мин${s.note ? " · «" + esc(s.note) + "»" : ""}</p></div></div>`).join("");
     openSheet(`
       <div class="k">Уровень ${e.lv} · ${esc(e.lvName)}</div>
       <div class="ttl" style="font-size:28px;margin-top:6px">${esc(e.id + " " + e.name)}</div>
-      <div class="sub">${all.length} ${plural(all.length, ["подход","подхода","подходов"])} · ${minsAll} мин всего</div>
+      <div class="sub">${minsAll} мин всего</div>
       <div class="lbl">Этапы</div>${rows}
-      ${last ? `<div class="lbl">Последние подходы</div>${last}` : ""}
+      ${last ? `<div class="lbl">Последние занятия</div>${last}` : ""}
       <button class="sbtn" id="go">Заниматься этим</button>
       ${hasNotes(id) ? `<button class="sbtn2" id="nt"><svg class="ic" style="margin-right:8px"><use href="#i-note"/></svg>Ноты</button>` : ""}`, sh => {
       const nt = sh.querySelector("#nt"); if (nt) nt.onclick = () => openNotes(id);
@@ -918,9 +961,8 @@ function openExercise(id) {
         const st = +b.dataset.t; setClosed(id, st, !isClosed(id, st)); save(); draw();
       });
       sh.querySelector("#go").onclick = () => {
-        if (T().ph === "work") return toast("Сначала закончите подход");
         const st = stagesOf(e).find(st => !isClosed(id, st));
-        S.cur = {ex:id, st:st === undefined ? stagesOf(e).slice(-1)[0] : st}; save(); closeSheet(); go("ses");
+        switchTo(id, st === undefined ? stagesOf(e).slice(-1)[0] : st); closeSheet(); go("ses");
       };
     });
   };
@@ -985,15 +1027,15 @@ function renderLog() {
   for (let i = 0; i < lead; i++) cells += `<i class="cd e"></i>`;
   for (let d = 1; d <= days; d++) {
     const ts = new Date(Y, M, d).getTime(), list = byDay[dkey(ts)] || [];
-    const ms = list.reduce((a, s) => a + s.ms, 0), m = ms / 60000, full = list.filter(s => s.full).length;
+    const ms = list.reduce((a, s) => a + s.ms, 0), m = ms / 60000, full = fullN(list);
     if (list.length) { mDays++; mMs += ms; }
     const lvl = !list.length ? "" : m < 25 ? "a" : m < 50 ? "b" : m < 90 ? "c" : "d";
     const dots = list.length ? `<span class="cdots">${"<b></b>".repeat(Math.min(full || 1, 4))}${full > 4 ? "<em>+</em>" : ""}</span>` : "";
-    cells += `<button class="cd ${lvl} ${ts === t0 ? "t" : ""} ${ts === selDay ? "s" : ""} ${ts > t0 ? "fu" : ""} ${full >= S.set.goal ? "g" : ""}" data-day="${ts}"><span class="dn">${d}</span>${dots}</button>`;
+    cells += `<button class="cd ${lvl} ${ts === t0 ? "t" : ""} ${ts === selDay ? "s" : ""} ${ts > t0 ? "fu" : ""} ${full >= 1 ? "g" : ""}" data-day="${ts}"><span class="dn">${d}</span>${dots}</button>`;
   }
   // Выбранный день
   const sel = (byDay[dkey(selDay)] || []).slice().sort((a, b) => b.ts - a.ts);
-  const selMs = sel.reduce((a, s) => a + s.ms, 0), selFull = sel.filter(s => s.full).length;
+  const selMs = sel.reduce((a, s) => a + s.ms, 0), selFull = fullN(sel);
   const diff = Math.round((t0 - selDay) / DAY);
   const selTitle = (diff === 0 ? "Сегодня, " : diff === 1 ? "Вчера, " : "") + new Date(selDay).toLocaleDateString("ru-RU", diff > 1 || diff < 0 ? {day:"numeric", month:"long", weekday:"long"} : {day:"numeric", month:"long"});
   const log = sel.map(s => `<button class="log" data-id="${s.id}"><span class="tm">${hhmm(s.ts)}</span><div><b><i class="${resDot(s)}"></i>${esc(s.ex + " " + ex(s.ex).name.split(" — ")[0] + " · " + stName(s.st))}</b>
@@ -1004,7 +1046,7 @@ function renderLog() {
   v.innerHTML = `<div class="ttl">Журнал</div>
     ${needBackup ? `<div class="banner"><span>Неделя без резервной копии</span><button class="tag on" id="bkNow">Сохранить</button></div>` : ""}
     <div class="stats">
-      <div class="st"><div class="v">${today.filter(s => s.full).length}</div><div class="k">${plural(today.filter(s => s.full).length, ["подход","подхода","подходов"])} сегодня</div></div>
+      <div class="st"><div class="v">${Math.round(today.reduce((a, s) => a + s.ms, 0) / 60000)}</div><div class="k">мин сегодня</div></div>
       <div class="st"><div class="v">${sk}</div><div class="k">${plural(sk, ["день","дня","дней"])} подряд</div></div>
       <div class="st"><div class="v">${hrs(month)}</div><div class="k">часов за 30 дней</div></div>
     </div>
@@ -1014,7 +1056,7 @@ function renderLog() {
     <div class="cal">${["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].map(w => `<i class="cw">${w}</i>`).join("")}${cells}</div>
     <div class="hleg"><span><b class="gl"></b>цель дня</span><span style="margin-left:auto">меньше</span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>больше</span></div>
     <div class="dayh"><div class="ttl" style="font-size:24px">${esc(selTitle)}</div>
-      <div class="sub">${sel.length ? selFull + " " + plural(selFull, ["подход","подхода","подходов"]) + " · " + Math.round(selMs / 60000) + " мин" : ""}</div></div>
+      <div class="sub">${sel.length ? Math.round(selMs / 60000) + " мин" + (selFull ? " · " + selFull + " " + plural(selFull, ["занятие","занятия","занятий"]) : "") : ""}</div></div>
     ${log || `<div class="empty">${selDay > t0 ? "Этот день ещё впереди." : "В этот день занятий не было."}</div>`}
     <div class="lbl" style="margin-top:22px">Повторить</div>
     ${reps || `<div class="empty">Пока нечего — всё идёт чисто.</div>`}`;
@@ -1024,8 +1066,7 @@ function renderLog() {
   v.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { selDay = +b.dataset.day; renderLog(); });
   const list = repeatList();
   v.querySelectorAll("[data-rep]").forEach(b => b.onclick = () => {
-    if (T().ph === "work") return toast("Сначала закончите подход");
-    const r = list[+b.dataset.rep]; S.cur = {ex:r.e.id, st:r.st}; save(); go("ses");
+    const r = list[+b.dataset.rep]; switchTo(r.e.id, r.st); go("ses");
   });
   v.querySelectorAll("[data-id]").forEach(b => b.onclick = () => {
     const s = S.ses.find(x => x.id === +b.dataset.id);
@@ -1042,15 +1083,13 @@ function openSettings() {
     const num = (k, label, unit, step, min, max) => `<div class="num"><span>${label}</span><div class="step"><button data-k="${k}" data-d="${-step}" data-min="${min}" data-max="${max}">−</button><span>${st[k]} ${unit}</span><button data-k="${k}" data-d="${step}" data-min="${min}" data-max="${max}">+</button></div></div>`;
     const sw = (k, label) => `<div class="num"><span>${label}</span><button class="sw ${st[k] ? "on" : ""}" data-sw="${k}" aria-label="${label}"></button></div>`;
     openSheet(`<div class="ttl" style="font-size:30px">Настройки</div>
-      <div class="lbl">Занятие / отдых, мин</div><div class="row2">${preset}</div>
-      ${num("work", "Занятие", "мин", 5, 5, 90)}${num("brk", "Отдых", "мин", 1, 1, 30)}${num("long", "После 4-го подхода", "мин", 5, 5, 45)}
-      ${num("goal", "Цель дня", plural(st.goal, ["подход","подхода","подходов"]), 1, 1, 12)}
+      <div class="lbl">Занятие</div>
+      ${num("work", "Общее время на все этапы", "мин", 5, 5, 90)}
       <div class="num"><span>Ноты</span><div class="row2" style="margin:0">${[["bass", "басовый"], ["treble", "скрипичный"]].map(([v, l]) => `<button class="tag ${st.clef === v ? "on" : ""}" data-clef="${v}">${l}</button>`).join("")}</div></div>
       <div class="lbl">Оформление</div><div class="row2" style="padding-bottom:12px;border-bottom:1px solid var(--line)">${[["auto", "как в телефоне"], ["light", "светлое"], ["dark", "тёмное"]].map(([v, l]) => `<button class="tag ${(st.theme || "auto") === v ? "on" : ""}" data-theme="${v}">${l}</button>`).join("")}</div>
       <div class="lbl">Звук</div>
       ${sw("sound", "Звуковой сигнал")}
-      <button class="num pick" data-pick="sndWork"><span>Конец занятия</span><span class="pv">${esc(SND[st.sndWork][1])} ›</span></button>
-      <button class="num pick" data-pick="sndBreak"><span>Конец отдыха</span><span class="pv">${esc(SND[st.sndBreak][1])} ›</span></button>
+      <button class="num pick" data-pick="sndWork"><span>Время вышло</span><span class="pv">${esc(SND[st.sndWork][1])} ›</span></button>
       <div class="num"><span>Громкость</span><div class="row2" style="margin:0">${[[.35, "тихо"], [.7, "средне"], [1, "громко"]].map(([v, l]) => `<button class="tag ${st.vol === v ? "on" : ""}" data-vol="${v}">${l}</button>`).join("")}</div></div>
       ${sw("vibe", "Вибрация")}
       <div class="lbl">Резервная копия</div>
@@ -1102,7 +1141,7 @@ $("#fileIn").onchange = async ev => {
   try {
     const d = JSON.parse(await f.text());
     if (!d || d.v !== 1 || !Array.isArray(d.ses)) throw 0;
-    if (!confirm(`Восстановить копию: ${d.ses.length} подходов? Текущие данные заменятся.`)) return;
+    if (!confirm(`Восстановить копию: ${d.ses.length} записей? Текущие данные заменятся.`)) return;
     S = merge(d); save(); closeSheet(); render(); toast("Данные восстановлены");
   } catch (e) { toast("Это не файл копии Сольфеджио VOXX"); }
 };
