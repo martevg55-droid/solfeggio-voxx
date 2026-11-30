@@ -76,7 +76,7 @@ input{font:inherit;color:inherit}
 .ttl em{color:var(--acc);font-weight:600}
 .sub{font-size:13px;color:var(--mut);margin-top:6px}
 .nav{flex:none;display:flex;justify-content:space-around;align-items:flex-start;border-top:1px solid var(--line);background:var(--navBg);padding:11px 0 calc(env(safe-area-inset-bottom) + 10px)}
-.nav button{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);width:96px;text-align:center}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);width:25%;max-width:96px;text-align:center}
 .nav button.on{color:var(--acc)}
 .nav button.on .ic{stroke:var(--acc)}
 .k{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
@@ -311,6 +311,7 @@ body>*{transition:opacity .18s ease-out}
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
 </defs></svg>
 
 <div id="app">
@@ -321,9 +322,11 @@ body>*{transition:opacity .18s ease-out}
   <main class="view" id="v-ses"></main>
   <main class="view" id="v-prog" hidden></main>
   <main class="view" id="v-log" hidden></main>
+  <main class="view" id="v-trn" hidden></main>
   <nav class="nav">
     <button data-tab="ses" class="on"><svg class="ic"><use href="#i-dial"/></svg>Занятие</button>
     <button data-tab="prog"><svg class="ic"><use href="#i-list"/></svg>Программа</button>
+    <button data-tab="trn"><svg class="ic"><use href="#i-mic"/></svg>Тренажёр</button>
     <button data-tab="log"><svg class="ic"><use href="#i-cal"/></svg>Журнал</button>
   </nav>
 </div>
@@ -338,10 +341,11 @@ body>*{transition:opacity .18s ease-out}
 </div>
 <div id="toast" role="status"></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
+<script src="trainer.js"></script>
 
 <script>
 "use strict";
-const VERSION = "2.9";
+const VERSION = "3.0";
 /* ---------- Программа (номера как в PDF) ---------- */
 const LEVELS = [
  [1,"Секунды",[["1.1","Секунды по хроматизму — базовое упражнение"],["1.2","Альтернатива 2б / 2м"],["1.3","Мешающий звуковой фактор на секундах"],["1.4","Переключение регистра на секунде — 8 моделей"],["1.5","Комбинаторика — гаммы из заданных интервалов"],["1.6","Тест уровня 1",1]]],
@@ -824,7 +828,7 @@ function renderSes() {
     <div class="gdays">${wk.map((x, i) => `<span class="${i === 6 ? "td" : ""}">${["вс","пн","вт","ср","чт","пт","сб"][new Date(x.ts).getDay()]}</span>`).join("")}</div>
     <button class="exc" id="exBtn"><span class="cap0">Уровень ${e.lv} · ${esc(e.lvName)}</span><span class="nn">${esc(e.id + " " + short(e))}</span>
       <p>${doneE ? "Пройдено ✓" : sesOf(e.id).length ? "В работе" : "Не пройдено"}${last ? " · последнее: " + new Date(last.ts).toLocaleDateString("ru-RU", {day:"numeric", month:"short"}) + " · " + mins(last.ms) + " мин · " + esc(resText(last)) : ""}</p></button>
-    <div class="act"><button class="sq" id="bNotes" aria-label="Ноты" ${hasNotes(e.id) ? "" : "disabled"}><svg class="ic"><use href="#i-note"/></svg></button><button class="go" id="bMain">${PLAY}Начать занятие</button></div>
+    <div class="act"><button class="sq" id="bNotes" aria-label="Ноты" ${hasNotes(e.id) ? "" : "disabled"}><svg class="ic"><use href="#i-note"/></svg></button><button class="sq" id="bTrn" aria-label="Тренажёр"><svg class="ic"><use href="#i-mic"/></svg></button><button class="go" id="bMain">${PLAY}Начать занятие</button></div>
     ${items.length ? `<hr class="hr">` + items.map((x, i) => li(i + 1, ...x)).join("") : ""}`;
   } else {
     const over = ph === "over", cl = isClosed(e.id, S.cur.st);
@@ -835,7 +839,7 @@ function renderSes() {
     const main = over ? `<button class="go" id="bMain" style="flex:0 1 210px">Завершить</button>` : `<button class="go rnd" id="bMain" aria-label="${t.paused ? "Продолжить" : "Пауза"}">${t.paused ? PLAY : PAUSE}</button>`;
     html = `
     <div class="hrow"><div style="min-width:0"><div class="cap0 co">${label}</div><div class="hl">${esc(e.id + " " + short(e))}</div></div>
-      <button class="rb" id="bNotes" aria-label="Ноты" ${hasNotes(e.id) ? "" : "disabled"}><svg class="ic"><use href="#i-note"/></svg></button></div>
+      <div style="display:flex;gap:8px"><button class="rb" id="bTrn" aria-label="Тренажёр"><svg class="ic"><use href="#i-mic"/></svg></button><button class="rb" id="bNotes" aria-label="Ноты" ${hasNotes(e.id) ? "" : "disabled"}><svg class="ic"><use href="#i-note"/></svg></button></div></div>
     <div class="tdial" id="tdial"><svg viewBox="0 0 290 290" aria-hidden="true">${ticks}</svg>
       <div class="face"><div class="cap0">${over ? "время вышло" : t.paused ? "на паузе" : "осталось"}</div><div class="t" id="tt"></div>
       <button class="plus1" id="bPlus" hidden aria-label="Добавить минуту">+1 мин${added > 0 ? `<small>+${added}</small>` : ""}</button></div></div>
@@ -856,6 +860,7 @@ function renderSes() {
   on("#exBtn", () => openExercise(e.id));
   on("#liRep", () => { switchTo(rp.e.id, stagesOf(rp.e)[0]); renderSes(); });
   on("#bNotes", () => openNotes(e.id));
+  on("#bTrn", () => { if (typeof TR !== "undefined") { TR.lv = 0; TR.streak = 0; TR.offered = false; } go("trn"); });
   on("#bMain", () => { const ph = T().ph; if (ph === "idle") startWork(); else if (ph === "over") finishWork(); else togglePause(); });
   on("#bPlus", addMinute);
   on("#bStage", stageDone);
@@ -1099,6 +1104,7 @@ function renderLog() {
     <div class="dayh"><div class="ttl" style="font-size:24px">${esc(selTitle)}</div>
       <div class="sub">${sel.length ? Math.round(selMs / 60000) + " мин" + (selFull ? " · " + selFull + " " + plural(selFull, ["занятие","занятия","занятий"]) : "") : ""}</div></div>
     ${log || `<div class="empty">${selDay > t0 ? "Этот день ещё впереди." : "В этот день занятий не было."}</div>`}
+    ${typeof trnDayHtml === "function" ? trnDayHtml(selDay) : ""}
     <div class="lbl" style="margin-top:22px">Повторить</div>
     ${reps || `<div class="empty">Пока нечего — всё идёт чисто.</div>`}`;
   const bk = $("#bkNow"); if (bk) bk.onclick = exportData;
@@ -1127,6 +1133,8 @@ function openSettings() {
       <div class="lbl">Занятие</div>
       ${num("work", "Общее время занятия", "мин", 5, 5, 90)}
       <div class="num"><span>Ноты</span><div class="row2" style="margin:0">${[["bass", "басовый"], ["treble", "скрипичный"]].map(([v, l]) => `<button class="tag ${st.clef === v ? "on" : ""}" data-clef="${v}">${l}</button>`).join("")}</div></div>
+      <div class="lbl">Тренажёр</div>
+      <button class="num pick" id="rgOpen"><span>Мой диапазон</span><span class="pv">${typeof rangeText === "function" ? esc(rangeText(trRange())) : ""} ›</span></button>
       <div class="lbl">Оформление</div><div class="row2" style="padding-bottom:12px;border-bottom:1px solid var(--line)">${[["auto", "как в телефоне"], ["light", "светлое"], ["dark", "тёмное"]].map(([v, l]) => `<button class="tag ${(st.theme || "auto") === v ? "on" : ""}" data-theme="${v}">${l}</button>`).join("")}</div>
       <div class="lbl">Звук</div>
       ${sw("sound", "Звуковой сигнал")}
@@ -1138,7 +1146,7 @@ function openSettings() {
       <button class="sbtn" id="ex1">Сохранить копию</button>
       <button class="sbtn2" id="im1">Восстановить из файла</button>
       <button class="skip" id="rst">Стереть все данные</button>
-      <div class="ver">Сольфеджио VOXX · версия ${VERSION}<br>Голос — это навык. И его нужно развивать.</div>`, sh => {
+      <div class="ver">Сольфеджио VOXX · версия ${VERSION}<br>Голос — это навык. И его нужно развивать.<br><span style="opacity:.7">Рояль в тренажёре: Salamander Grand Piano, Alexander Holm (CC-BY 3.0)</span></div>`, sh => {
       sh.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const [w, br, l] = b.dataset.p.split(",").map(Number); Object.assign(S.set, {work:w, brk:br, long:l}); save(); draw(); });
       sh.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; S.set[k] = Math.min(+b.dataset.max, Math.max(+b.dataset.min, S.set[k] + +b.dataset.d)); save(); draw(); });
       sh.querySelectorAll("[data-sw]").forEach(b => b.onclick = () => { S.set[b.dataset.sw] = !S.set[b.dataset.sw]; save(); draw(); if (b.dataset.sw === "vibe") buzz([60, 80, 60]); });  // включили — проверочная вибрация
@@ -1147,6 +1155,7 @@ function openSettings() {
       sh.querySelectorAll("[data-vol]").forEach(b => b.onclick = () => { S.set.vol = +b.dataset.vol; save(); playSound(S.set.sndWork); draw(); });
       sh.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => openSoundPicker(b.dataset.pick, draw));
       sh.querySelector("#ex1").onclick = exportData;
+      sh.querySelector("#rgOpen").onclick = () => openRange(draw);
       sh.querySelector("#im1").onclick = () => $("#fileIn").click();
       sh.querySelector("#rst").onclick = () => {
         if (confirm("Стереть все занятия и отметки? Это нельзя отменить.") && confirm("Точно стереть? Сначала лучше сохранить копию.")) { S = clone(DEF); save(); closeSheet(); render(); toast("Данные стёрты"); }
@@ -1219,13 +1228,15 @@ window.voxxBack = () => {
 /* ---------- Навигация ---------- */
 let tab = "ses";
 function go(t) {
+  if (tab === "trn" && t !== "trn" && typeof trLeave === "function") trLeave();
   tab = t;
+  if (t === "trn" && typeof trEnter === "function") trEnter();
   document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
-  ["ses", "prog", "log"].forEach(k => { $("#v-" + k).hidden = k !== t; });
+  ["ses", "prog", "log", "trn"].forEach(k => { $("#v-" + k).hidden = k !== t; });
   if (t === "prog") openLv = ex(S.cur.ex).lv;
   render(); $("#v-" + t).scrollTop = 0;
 }
-function render() { if (tab === "ses") renderSes(); else if (tab === "prog") renderProg(); else renderLog(); }
+function render() { if (tab === "ses") renderSes(); else if (tab === "prog") renderProg(); else if (tab === "trn") renderTrn(); else renderLog(); }
 document.querySelectorAll(".nav button").forEach(b => b.onclick = () => go(b.dataset.tab));
 $("#setBtn").onclick = openSettings;
 
