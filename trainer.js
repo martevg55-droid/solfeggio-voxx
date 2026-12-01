@@ -382,7 +382,7 @@ async function trGo(same) {
 async function trListen(play, ign = 0) {
   TR.phase = "listen"; TR.res = null; TR.ign = null; TR.ignT = 0; TR.t0 = performance.now(); TR.msg = ""; TR.pos = 0; TR.gap = false; TR.qi = 0;
   if (!TR.clean0) TR.clean0 = now();
-  MIC.hist = []; MIC.last = [];
+  MIC.hist = []; MIC.last = []; TR.tuneT = 0; TR.tuneMs = 3000;   // 3 с на подстройку
   kbTargets([]); kbCenter(TR.task.anchor ? TR.task.anchor.m : TR.task.seq[0].m);
   renderTrn();
   TR.ignT = performance.now() + 60000;
@@ -426,10 +426,15 @@ function trFrame(m, t) {
   const c = Math.round((st.m - r) * 100);
   if (pcEq(r, exp.m) && Math.abs(c) <= trTol()) {
     TR.pos++; TR.ignT = t; buzz(10); TR.lastC = c; TR.lastM = st.m;
+    TR.tuneT = 0;
     if (TR.pos < k.seq.length) { TR.gap = k.seq[TR.pos].m === exp.m; trSetMsg(""); trSide(); trSteps(); trRetrace(); return; }
     if (k.quiz) { TR.phase = "quiz"; renderTrn(); return; }
     return trDone(true, {cents: c, mf: st.m});
   }
+  // неточно или не та нота — не обрываем сразу: даём время подстроиться
+  if (!TR.tuneT) TR.tuneT = t;
+  const left = TR.tuneMs - (t - TR.tuneT);
+  if (left > 0) { trSetMsg(pcEq(r, exp.m) ? (c < 0 ? "Чуть выше" : "Чуть ниже") : "Подстройтесь", "ещё " + Math.ceil(left / 1000) + " с"); return; }
   trDone(false, {cents: c, mf: st.m, pcOk: pcEq(r, exp.m), exp});
 }
 function trQuiz(i) {
@@ -533,7 +538,7 @@ function trHow() {
   openSheet(`<div class="ttl" style="font-size:30px">Как работать</div><ol class="thowl">
     <li><b>Выберите, что тренировать</b> — раздел и упражнение. Режим работы — кнопка вверху экрана упражнения.</li>
     <li><b>Слушайте.</b> Рояль даёт звук или аккорд. Пока он звучит, микрофон не слушает.</li>
-    <li><b>Пойте.</b> В любой октаве. Засчитывается звук, который простоял ровно полсекунды.</li>
+    <li><b>Пойте.</b> В любой октаве. Засчитывается звук, который простоял ровно полсекунды. Если звук неточный или не тот — есть 3 секунды подтянуть его.</li>
     <li><b>Диск</b> — точность: метка у ▼ — чисто, бирюзовая дуга — допуск. <b>Линия</b> — ваш голос, под ней — шаги задания.</li>
     <li><b>12 подряд без ошибки</b> (в 9.5 — 2 минуты) — приложение предложит отметить упражнение. Решаете вы.</li>
     <li><b>Клавиатура</b> листается пальцем, замок фиксирует её, − и + меняют ширину клавиш. Рамка сверху — где вы среди 88 клавиш, бирюза — ваш диапазон. Поверните телефон — клавиши станут крупнее.</li>
