@@ -83,10 +83,11 @@ async function micStart(cb) {
   MIC.buf = new Float32Array(2048); MIC.on = true; MIC.hist = []; MIC.last = []; MIC.fresh = true;
   const loop = () => {
     if (!MIC.on) return;
-    MIC.an.getFloatTimeDomainData(MIC.buf);
-    const p = detect(MIC.buf, AC.sampleRate), t = performance.now();
+    const t = performance.now(), free = t > PIANO_END && t > KB_END;
+    // пока звучит рояль, высоту не считаем — процессор свободен для звука (меньше треска)
+    let p = null; if (free) { MIC.an.getFloatTimeDomainData(MIC.buf); p = detect(MIC.buf, AC.sampleRate); }
     let m = null;
-    if (p && t > PIANO_END && t > KB_END) {
+    if (p) {
       MIC.last.push(p.m); if (MIC.last.length > 3) MIC.last.shift();
       m = MIC.last.slice().sort((a, b) => a - b)[Math.floor(MIC.last.length / 2)];
     } else MIC.last = [];

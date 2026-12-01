@@ -493,11 +493,14 @@ function streak() {
 let AC = null, MASTER = null, BUS = null;
 function unlockAudio() {
   try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    // «balanced» — буфер звука чуть больше: на Android меньше провалов (треска), задержка всё ещё незаметна
+    if (!AC) { const C = window.AudioContext || window.webkitAudioContext; try { AC = new C({latencyHint: "balanced"}); } catch (e) { AC = new C(); } }
     if (AC.state === "suspended") AC.resume();
     if (!MASTER) {
       const comp = AC.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4;
-      MASTER = AC.createGain(); MASTER.connect(comp).connect(AC.destination);
+      // срез самого низа: динамик телефона его не воспроизводит, а только дребезжит
+      const hp = AC.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 70; hp.Q.value = .6;
+      MASTER = AC.createGain(); MASTER.connect(hp).connect(comp).connect(AC.destination);
     }
   } catch (e) {}
 }
