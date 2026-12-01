@@ -374,7 +374,7 @@ function trPlayTask() { pianoStop(); const k = TR.task; if (!k) return; if (k.pr
 const trKeyFind = () => TR.task && TR.task.md === "key" && TR.task.find;
 // Новое задание (или то же ещё раз) и начать слушать
 async function trGo(same) {
-  if (!same) { TR.last = TR.task; TR.task = trNewTask(); }
+  if (!same) { TR.last = TR.task; TR.task = trNewTask(); TR.again = false; }
   if (!TR.task) { toast("Диапазон голоса слишком узкий для этого упражнения"); TR.phase = "idle"; renderTrn(); return; }
   if (trKeyFind()) { TR.phase = "pick"; TR.res = null; TR.msg = ""; kbTargets([]); S.set.kbOn = true; kbCenter(TR.task.find.m + (Math.random() * 10 - 5)); renderTrn(); return; }
   trListen(true);
@@ -413,7 +413,7 @@ function trFrame(m, t) {
   const st = steady(TR.ignT), hb = $("#trHold"); if (hb) hb.style.width = Math.round(st.prog * 100) + "%";
   trStepsUpd();
   if (st.m == null) {
-    if (t - TR.t0 > 12000 && !TR.msg) { TR.msg = 1; trSetMsg("Не слышу — пойте громче или ближе к телефону", "↺ — послушать ещё раз"); }
+    if (t - TR.t0 > 12000 && !TR.msg) { TR.msg = 1; trSetMsg("Не слышу — пойте громче или ближе к телефону", "↺ — начать заново"); }
     return;
   }
   const k = TR.task, exp = k.seq[TR.pos], r = Math.round(st.m);
@@ -456,7 +456,8 @@ function trDone(ok, r) {
   }
   TR.res = r; TR.phase = "res";
   const run = trRun(); run.n++; run.t1 = now(); TR.n++;
-  if (ok) { run.ok++; TR.ok++; TR.streak++; buzz(15); }
+  if (ok && TR.again) buzz(15);
+  else if (ok) { run.ok++; TR.ok++; TR.streak++; buzz(15); }
   else { TR.streak = 0; TR.clean0 = now(); run.err[k.err] = (run.err[k.err] || 0) + 1; buzz([40, 60, 40]); }
   save();
   kbTargets(ok ? [] : [r.exp ? r.exp.m : k.seq[k.seq.length - 1].m]);
@@ -465,7 +466,7 @@ function trDone(ok, r) {
   setTimeout(() => { if (TR.phase !== "res") return; const pr = k.prompt.length ? k.prompt : k.find ? [[k.find.m, 0]] : [], off = !ok && pr.length ? Math.max(...pr.map(p => p[1])) + 1.1 : 0;
     const list = (ok ? [] : pr.map(p => [p[0], p[1]])).concat(k.verify.map(p => [p[0], p[1] + off])); pianoPlay(list, .9); }, 250);
   const goal = trTimer() ? now() - TR.clean0 >= 120000 : TR.streak === 12;
-  if (ok && goal) setTimeout(trOffer, 900);
+  if (ok && goal && !TR.again) setTimeout(trOffer, 900);
 }
 function trOffer() {
   const e = trEx(); if (!e) return;
@@ -537,7 +538,7 @@ function trList(v) {
 function trHow() {
   openSheet(`<div class="ttl" style="font-size:30px">Как работать</div><ol class="thowl">
     <li><b>Выберите, что тренировать</b> — раздел и упражнение. Режим работы — кнопка вверху экрана упражнения.</li>
-    <li><b>Слушайте.</b> Рояль даёт звук или аккорд. Пока он звучит, микрофон не слушает.</li>
+    <li><b>Слушайте.</b> Рояль даёт звук или аккорд. Пока он звучит, микрофон не слушает. <b>↺</b> — это же задание заново, с самого начала (повтор уже спетого в серию не идёт).</li>
     <li><b>Пойте.</b> В любой октаве. Засчитывается звук, который простоял ровно полсекунды. Если звук неточный или не тот — есть 3 секунды подтянуть его.</li>
     <li><b>Диск</b> — точность: метка у ▼ — чисто, бирюзовая дуга — допуск. <b>Линия</b> — ваш голос, под ней — шаги задания.</li>
     <li><b>12 подряд без ошибки</b> (в 9.5 — 2 минуты) — приложение предложит отметить упражнение. Решаете вы.</li>
@@ -737,7 +738,7 @@ function renderTrn() {
         ${trGraphHtml()}${trStepsHtml()}${quiz}
         <p class="tsub">${k ? k.l1 + (k.l2 ? " · " + esc(k.l2) : "") : "&nbsp;"}</p>
         <div class="tmsg2" id="trMsg">${msg}</div></div>
-      <div class="act tact"><button class="sq" id="trPlay" aria-label="Послушать ещё раз">${TICO.rep}</button><button class="sq ${S.set.kbOn !== false ? "on" : ""}" id="trKbT" aria-label="Клавиатура">${TICO.kb}</button>${main}</div>
+      <div class="act tact"><button class="sq" id="trPlay" aria-label="Это задание заново">${TICO.rep}</button><button class="sq ${S.set.kbOn !== false ? "on" : ""}" id="trKbT" aria-label="Клавиатура">${TICO.kb}</button>${main}</div>
     </div>
     ${kbHtml()}`;
   kbMount();
@@ -751,10 +752,12 @@ function renderTrn() {
   on("#trHow", trHow);
   on("#trMode", trModeSheet);
   on("#trStart", () => { unlockAudio(); TR.streak = 0; TR.offered = false; TR.clean0 = 0; TR.k94 = null; trGo(!!TR.task); });
+  // ↺ — то же задание с самого начала (рояль заново; в «От клавиши» — снова сыграть ноту)
   on("#trPlay", () => {
     if (!TR.task) return;
-    if (TR.phase === "res") { pianoStop(); pianoPlay(TR.task.verify, .9); }
-    else { trPlayTask(); if (TR.phase === "listen") { TR.ignT = performance.now() + 1500; TR.t0 = performance.now(); } }
+    unlockAudio(); pianoStop();
+    if (TR.phase === "res" && TR.res && TR.res.ok) TR.again = true;
+    trGo(true);
   });
   on("#trKbT", () => { S.set.kbOn = S.set.kbOn === false; save(); renderTrn(); });
   on("#trSkip", () => { TR.streak = 0; trGo(false); });
