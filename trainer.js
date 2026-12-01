@@ -998,6 +998,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .flow em{font-style:normal;color:var(--mut);font-size:11px}
 /* упражнение */
 #v-trn.tex{display:flex;flex-direction:column;padding-bottom:0}
+#v-trn.tex[hidden]{display:none}
 .tup{flex:1 0 auto}
 .tup .tkn,.tup .tside{display:inline-flex;vertical-align:middle}
 .tup .tkn{margin-top:10px}
