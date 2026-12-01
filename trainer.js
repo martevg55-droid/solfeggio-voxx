@@ -875,6 +875,9 @@ function kbMount() {
   // «От клавиши»: выбор — когда палец отпущен и клавиатуру не листали
   keys.onpointerup = () => { const s = st; st = null; kbAllOff(); if (s && !s.scroll && s.cur && TR.phase === "pick") trKeyPick(s.cur); };
   keys.onpointercancel = () => { st = null; kbAllOff(); };
+  // долгое нажатие: Android вибрирует и открывает меню — гасим, клавиша просто звучит
+  keys.addEventListener("touchstart", e => { if (e.cancelable) e.preventDefault(); }, {passive: false});
+  keys.oncontextmenu = e => e.preventDefault();
   const mapGo = e => { const r = map.getBoundingClientRect(), W = KWH.length * kbW(); KB.x = (e.clientX - r.left) / r.width * W - keys.clientWidth / 2; kbApply(); };
   map.onpointerdown = e => { map.setPointerCapture(e.pointerId); mapGo(e); map.onpointermove = mapGo; };
   map.onpointerup = map.onpointercancel = () => { map.onpointermove = null; };
@@ -1076,7 +1079,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .kmap i{position:absolute;top:0;height:58%;background:var(--bk)}
 .kmr{position:absolute;bottom:0;height:3px;background:var(--aq)}
 .kwin{position:absolute;top:0;bottom:0;border:2px solid var(--acc);border-radius:4px;box-shadow:0 0 8px var(--accG)}
-.kkeys{position:relative;height:118px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.kkeys{position:relative;height:118px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .kstrip{position:absolute;top:0;bottom:0;left:0;will-change:transform}
 .kstrip i{position:absolute;top:0;display:block}
 .kstrip .kw{bottom:0;background:linear-gradient(90deg,rgba(0,0,0,.06),transparent 18%,transparent 82%,rgba(0,0,0,.08)),linear-gradient(var(--wk) 85%,#d6d0c2);border-right:1px solid var(--wkS);border-radius:0 0 5px 5px}
