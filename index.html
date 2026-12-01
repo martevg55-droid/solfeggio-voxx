@@ -713,7 +713,7 @@ function finishWork() {
   let parts = Object.entries(t.split || {}).map(([k, ms]) => { const [id, st] = k.split("|"); return {ex:id, st:+st, ms}; });
   // случайные переключения (меньше 30 с) не записываем, если было что-то длиннее
   if (parts.some(p => p.ms >= 30000)) parts = parts.filter(p => p.ms >= 30000);
-  S.pend = {parts, end, start:t.start, late:t.ph === "over" && now() - end > 90000, plan:t.plan || t.dur};
+  S.pend = {parts, end, late:t.ph === "over" && now() - end > 90000, plan:t.plan || t.dur};
   Object.assign(t, {ph:"idle", paused:0, mark:0}); save(); wake(false);
   renderSes(); openReport();
 }
@@ -959,16 +959,11 @@ function closeSheet() { $("#ov").hidden = true; const f = onClose; onClose = nul
 function openReport() {
   const p = S.pend; if (!p) return;
   const parts = p.parts || [], total = parts.reduce((a, x) => a + x.ms, 0), full = total >= 0.8 * p.plan;
-  // итоги тренажёра за это занятие: сколько заданий и сколько верно — оценка подставляется сама
-  const tq = parts.map(x => (S.trn || []).filter(r => r.n && (r.sx || r.ex) === x.ex && (r.t1 || r.ts) >= (p.start || 0) && r.ts <= p.end + 60000)
-    .reduce((a, r) => ({n:a.n + r.n, ok:a.ok + r.ok}), {n:0, ok:0}));
-  const st = parts.map((x, i) => { const q = tq[i], er = q.n - q.ok;
-    return {r:q.n ? (er === 0 ? 0 : er === 1 || er / q.n <= .1 ? 1 : 2) : null, e:q.n && x.st === 3 ? Math.min(10, Math.round(er / q.n * 10)) : null, chk:isClosed(x.ex, x.st), trn:q.n ? q : null}; });
-  const trnLine = q => q ? `<div class="info">Тренажёр: ${q.n} ${plural(q.n, ["задание","задания","заданий"])} · верно ${q.ok} · ошибок ${q.n - q.ok} · ${Math.round(q.ok / q.n * 100)}% — оценка подставлена, можно поправить</div>` : "";
+  const st = parts.map(x => ({r:null, e:null, chk:isClosed(x.ex, x.st)}));
   const block = (x, i) => {
     const e = ex(x.ex), test = x.st === 3;
     return `<div class="part">
-      <div class="lbl" style="margin-top:14px">${esc(e.id + " " + e.name.split(" — ")[0])} · ${mins(x.ms)} мин</div>${trnLine(st[i].trn)}
+      <div class="lbl" style="margin-top:14px">${esc(e.id + " " + e.name.split(" — ")[0])} · ${mins(x.ms)} мин</div>
       ${test ? `<div class="res err">${Array.from({length:11}, (_, k) => `<button data-i="${i}" data-e="${k}">${k}</button>`).join("")}</div>
                 <div class="info" data-ti="${i}">Ошибок из 10. Тест закрывается сам, если ошибок не больше одной.</div>`
         : `<div class="res"><button data-i="${i}" data-r="0">Чисто<small>без ошибок</small></button><button data-i="${i}" data-r="1">1 ошибка<small>почти</small></button><button data-i="${i}" data-r="2">2+<small>повторить</small></button></div>
@@ -1009,7 +1004,7 @@ function saveReport(st) {
   p.parts.forEach((x, i) => {
     const e = ex(x.ex), test = x.st === 3, r = st[i];
     if (exDone(e)) S.rev[e.id] = (S.rev[e.id] || 0) + 1;
-    S.ses.push({id:g + i, g, ts:p.end, ex:x.ex, st:x.st, ms:Math.round(x.ms), full, r:test ? null : r.r, e:test ? r.e : null, note, trn:r.trn || undefined});
+    S.ses.push({id:g + i, g, ts:p.end, ex:x.ex, st:x.st, ms:Math.round(x.ms), full, r:test ? null : r.r, e:test ? r.e : null, note});
     const close = test ? r.e != null && r.e <= 1 : r.chk;
     if (close && !isClosed(x.ex, x.st)) { setClosed(x.ex, x.st, true); closed.push(stName(x.st)); }
     if (!test && !r.chk && isClosed(x.ex, x.st)) setClosed(x.ex, x.st, false);  // сняли отметку в итоге
@@ -1122,7 +1117,7 @@ function renderLog() {
   const diff = Math.round((t0 - selDay) / DAY);
   const selTitle = (diff === 0 ? "Сегодня, " : diff === 1 ? "Вчера, " : "") + new Date(selDay).toLocaleDateString("ru-RU", diff > 1 || diff < 0 ? {day:"numeric", month:"long", weekday:"long"} : {day:"numeric", month:"long"});
   const log = sel.map(s => `<button class="log" data-id="${s.id}"><span class="tm">${hhmm(s.ts)}</span><div><b><i class="${resDot(s)}"></i>${esc(s.ex + " " + ex(s.ex).name.split(" — ")[0] + (s.st === 3 ? " · тест" : ""))}</b>
-      <p>${mins(s.ms)} мин · ${esc(resText(s))}${s.trn ? " · тренажёр " + s.trn.ok + "/" + s.trn.n + " (" + Math.round(s.trn.ok / s.trn.n * 100) + "%)" : ""}${s.full ? "" : " · неполный"}${s.note ? " · «" + esc(s.note) + "»" : ""}</p></div></button>`).join("");
+      <p>${mins(s.ms)} мин · ${esc(resText(s))}${s.full ? "" : " · неполный"}${s.note ? " · «" + esc(s.note) + "»" : ""}</p></div></button>`).join("");
   const reps = repeatList().map((r, i) => `<button class="rep" data-rep="${i}"><div>${esc(r.e.id + " " + r.e.name)}<small>${esc(r.sub)}</small></div><span class="tag">${esc(r.tag)}</span></button>`).join("");
   const needBackup = S.ses.length >= 3 && now() - (S.backup || S.created) > 7 * DAY;
   const hrs = x => x.toFixed(1).replace(".", ",").replace(",0", "");
