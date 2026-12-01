@@ -298,6 +298,35 @@ button.tag{padding:8px 12px}
 html.boot body{background:var(--bg)}
 html.boot body>*{opacity:0}
 body>*{transition:opacity .18s ease-out}
+/* Альбомная ориентация: меню слева, экраны в две колонки */
+@media (orientation: landscape) and (max-height: 560px){
+  #app{max-width:none;display:grid;grid-template-columns:86px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  #app > .top{grid-column:2;grid-row:1;padding-top:calc(env(safe-area-inset-top) + 6px)}
+  #app > .view{grid-column:2;grid-row:2;padding-right:max(18px,env(safe-area-inset-right))}
+  #app > .nav{grid-column:1;grid-row:1 / span 2;flex-direction:column;justify-content:center;gap:6px;border-top:0;border-right:1px solid var(--line);padding:8px 0 8px env(safe-area-inset-left)}
+  #app > .nav button{width:100%;max-width:none;padding:8px 0;font-size:8.5px}
+  /* Занятие: слева диск, справа неделя, упражнение, кнопки */
+  #v-ses{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);column-gap:26px;align-content:start;grid-auto-flow:row dense}
+  #v-ses > *{grid-column:2}
+  #v-ses > .cap0:first-child{grid-column:1}
+  #v-ses > .mid{grid-column:1;grid-row:2 / span 8;align-self:start}
+  #v-ses > .gh{margin-top:0}
+  #v-ses > .graph{height:76px}
+  #v-ses > .exc{margin-top:10px}
+  #v-ses > .hrow{grid-column:1 / span 2}
+  #v-ses > .tdial{grid-column:1;grid-row:2 / span 6;width:min(250px,54vh);margin-top:4px}
+  #v-ses > .act.ctl{margin-top:10px;align-self:center}
+  /* Программа и журнал: шире, по центру */
+  #v-prog,#v-log{padding-left:max(18px,calc((100% - 760px) / 2));padding-right:max(18px,calc((100% - 760px) / 2))}
+  /* Тренажёр: выбор — плитки в одну строку */
+  #v-trn:not(.tex){padding-left:max(18px,calc((100% - 860px) / 2));padding-right:max(18px,calc((100% - 860px) / 2))}
+  #v-trn:not(.tex) .ttiles{grid-template-columns:repeat(4,1fr)}
+  #v-trn:not(.tex) .tch{margin-top:2px;font-size:28px}
+  #v-trn:not(.tex) .tcont{margin-top:12px}
+  /* Тренажёр: упражнение — без меню и шапки, на всю ширину */
+  #app.trnx{display:flex}
+  #app > .view[hidden]{display:none}
+}
 </style></head><body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
