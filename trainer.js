@@ -719,6 +719,7 @@ function renderTrn() {
   const v = $("#v-trn"); if (!v || tab !== "trn") return;
   $("#app").classList.toggle("trnx", TR.view === "ex");
   v.classList.toggle("tex", TR.view === "ex");
+  v.classList.toggle("hq", TR.view === "ex" && !!(TR.task && TR.task.quiz));
   if (TR.view === "home") return trHome(v);
   if (TR.view === "list") return trList(v);
   const k = TR.task, r = TR.res, ph = TR.phase;
@@ -728,7 +729,10 @@ function renderTrn() {
   else if (ph === "listen" || ph === "quiz") main = `<button class="go ghost" id="trSkip">Пропустить</button>`;
   else if (r.ok) main = `<button class="go" id="trNext">Дальше ${TICO.play}</button>`;
   else main = `<button class="go" id="trAgain">Ещё раз</button><button class="sq" id="trSkip" aria-label="Другое задание">${TICO.skip}</button>`;
-  const quiz = ph === "quiz" ? `<div class="tquiz">${k.quiz[TR.qi].opts.map((o, i) => `<button class="tag" data-q="${i}">${esc(o)}</button>`).join("")}</div>` : "";
+  // место под варианты ответа занято всегда (в задании с вопросом) — кнопки ниже не прыгают, когда варианты появляются
+  const qMax = k && k.quiz ? k.quiz.reduce((a, q) => q.opts.length > a.opts.length ? q : a) : null;
+  const quiz = ph === "quiz" ? `<div class="tquiz">${k.quiz[TR.qi].opts.map((o, i) => `<button class="tag" data-q="${i}">${esc(o)}</button>`).join("")}</div>`
+    : qMax ? `<div class="tquiz ph" aria-hidden="true">${qMax.opts.map(o => `<span class="tag">${esc(o)}</span>`).join("")}</div>` : "";
   let msg = "";
   if (ph === "nomic") msg = "Нет доступа к микрофону. Разрешите его в настройках телефона и нажмите «Начать».";
   else if (ph === "res" && !r.ok) msg = r.quiz ? "♪ звучит задание ещё раз" : k.int && r.code && !r.pcOk ? `Вы спели <b class="co">${esc(r.code === "прима" ? "приму" : r.code)}</b> — нужна <b class="aq">${esc(k.int.code)}</b> · ♪ задание и правильный звук` : "♪ звучит задание и правильный ответ";
@@ -741,7 +745,7 @@ function renderTrn() {
         ${trGraphHtml()}${trStepsHtml()}${quiz}
         <p class="tsub">${k ? k.l1 + (k.l2 ? " · " + esc(k.l2) : "") : "&nbsp;"}</p>
         <div class="tmsg2" id="trMsg">${msg}</div></div>
-      <div class="act tact"><button class="sq" id="trPlay" aria-label="Это задание заново">${TICO.rep}</button><button class="sq ${S.set.kbOn !== false ? "on" : ""}" id="trKbT" aria-label="Клавиатура">${TICO.kb}</button>${main}${trSesOn() && ph !== "idle" && ph !== "nomic" ? `<button class="go ghost tfin" id="trFin">Завершить</button>` : ""}</div>
+      <div class="act tact"><button class="sq ${S.set.kbOn !== false ? "on" : ""}" id="trKbT" aria-label="Клавиатура">${TICO.kb}</button><button class="sq" id="trPlay" aria-label="Это задание заново">${TICO.rep}</button>${main}${trSesOn() && ph !== "idle" && ph !== "nomic" ? `<button class="go ghost tfin" id="trFin">Завершить</button>` : ""}</div>
     </div>
     ${kbHtml()}`;
   kbMount();
@@ -1080,6 +1084,12 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .tmsg2 .co{color:var(--co)}.tmsg2 .aq{color:var(--aq)}
 .tquiz{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
 .tquiz .tag{font-size:14px;padding:11px 16px}
+.tquiz.ph{visibility:hidden}
+/* задание с вопросом: всё чуть компактнее, чтобы варианты ответа поместились над клавиатурой */
+#v-trn.hq .tknw{width:min(150px,40vw)}#v-trn.hq .tup .tside{width:calc(100% - min(150px,40vw) - 8px)}
+#v-trn.hq .tup .tkn,#v-trn.hq .tup .tside{margin-top:6px}
+#v-trn.hq .tgr .gh{margin-top:6px}#v-trn.hq .tgraph{height:80px}
+#v-trn.hq .tquiz{margin-top:8px}#v-trn.hq .tquiz .tag{padding:9px 15px}#v-trn.hq .tsub{margin-top:6px}#v-trn.hq .tact{margin-top:6px}
 .tact{margin-top:10px}
 .tact .go.tfin{flex:none;width:auto;padding:0 12px;font-size:12px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--txt2)}
 .tclk{height:30px;padding:0 11px;border-radius:15px;border:1px solid var(--line2);font-size:12px;font-weight:700;color:var(--txt2);white-space:nowrap;font-variant-numeric:tabular-nums}
