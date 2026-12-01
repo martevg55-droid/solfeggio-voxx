@@ -48,7 +48,7 @@ let PIANO_END = 0;   // до какого момента звучит рояль
 const PV = [];       // звучащие ноты — чтобы оборвать при новом задании
 function pianoStop() { if (!AC) return; const t = AC.currentTime; PV.splice(0).forEach(([s, g]) => { try { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .04); s.stop(t + .3); } catch (e) {} }); PIANO_END = 0; }
 // Играть звуки: list = [[midi, через сколько секунд]]; dur — длина каждого
-async function pianoPlay(list, dur = 1.1) {
+async function pianoPlay(list, dur = 1.1, noFlash = false) {
   unlockAudio(); if (!AC) return;
   if (AC.state !== "running") { try { await AC.resume(); } catch (e) {} }
   const bufs = await Promise.all(list.map(([m]) => pianoBuf(pianoNear(m)).catch(() => null)));
@@ -64,7 +64,7 @@ async function pianoPlay(list, dur = 1.1) {
     s.connect(g).connect(MASTER); s.start(t); s.stop(t + dur + .7);
     PV.push([s, g, m]); s.onended = () => { const k = PV.findIndex(v => v[0] === s); if (k >= 0) PV.splice(k, 1); };
   });
-  list.forEach(([m, at]) => setTimeout(() => kbFlash(m, dur * 1000), at * 1000 + 30));   // подсветка клавиш
+  if (!noFlash) list.forEach(([m, at]) => setTimeout(() => kbFlash(m, dur * 1000), at * 1000 + 30));   // подсветка клавиш
   const end = Math.max(...list.map(([, at]) => at)) + dur + .5;   // хвост ноты (эхоподавление выключено)
   PIANO_END = Math.max(PIANO_END, performance.now() + (end + .03) * 1000);
 }
@@ -336,10 +336,10 @@ function trModeApply(t) {
   } else if (md === "echo") {
     if (t.int) {
       const A = t.anchor, T = t.seq[0];
-      t.prompt = [[A.m, 0], [T.m, .9]]; t.seq = [Object.assign({}, A, {lbl: "", show: 1}), Object.assign({}, T, {show: 1})];
+      t.prompt = [[A.m, 0], [T.m, .9]]; t.seq = [Object.assign({}, A, {lbl: ""}), Object.assign({}, T, {lbl: ""})]; t.l1 = "слушайте";
       t.anchor = null; t.quiz = [ivQuiz(t.int.code)]; t.verify = [[A.m, 0], [T.m, .6]]; t.big = "?"; t.l2 = "повторите оба звука и назовите интервал";
     } else {
-      t.prompt = chord.concat(t.seq.map((x, k) => [x.m, (hasChord ? 1.1 : 0) + k * .7])); t.seq.forEach(x => x.show = 1); t.anchor = null;
+      t.prompt = chord.concat(t.seq.map((x, k) => [x.m, (hasChord ? 1.1 : 0) + k * .7])); t.anchor = null; t.l1 = "слушайте";
       t.l2 = "рояль играет — повторите голосом";
     }
   } else if (md === "rev") {
@@ -370,7 +370,7 @@ function trRun() {
   if (!TR.run) { TR.run = {ts: now(), ex: (trEx() || {}).id, lbl: trTitle(), lv: (trEx() || {lv: TR.sel.lv}).lv, n: 0, ok: 0, err: {}}; S.trn = S.trn || []; S.trn.push(TR.run); if (S.trn.length > 300) S.trn.splice(0, S.trn.length - 300); }
   return TR.run;
 }
-function trPlayTask() { pianoStop(); const k = TR.task; if (!k) return; if (k.prompt.length) pianoPlay(k.prompt, k.pdur || 1.1); else if (k.hintChord) pianoPlay(k.hintChord.map(m => [m, 0]), 1.2); else if (k.find && TR.phase !== "pick") pianoPlay([[k.find.m, 0]], 1.1); }
+function trPlayTask() { pianoStop(); const k = TR.task; if (!k) return; if (k.prompt.length) pianoPlay(k.prompt, k.pdur || 1.1, k.md === "echo"); else if (k.hintChord) pianoPlay(k.hintChord.map(m => [m, 0]), 1.2); else if (k.find && TR.phase !== "pick") pianoPlay([[k.find.m, 0]], 1.1); }
 const trKeyFind = () => TR.task && TR.task.md === "key" && TR.task.find;
 // Новое задание (или то же ещё раз) и начать слушать
 async function trGo(same) {
@@ -598,7 +598,7 @@ function trNameOf(r) {
   if (A) { const semi = ((k.int.d * (r - A.m)) % 12 + 12) % 12, code = TBYSEMI[semi]; if (TIV[code]) return nRespell([A.n, nMove(A.n, code, k.int.d)])[1]; }
   return nMk(r);
 }
-const trBigTxt = x => x.show || x.rep ? nHtml(nName(x.n)) : x.lbl ? esc(x.lbl) : TR.task.int ? TR.task.big : nHtml(nName(x.n));
+const trBigTxt = x => TR.task.md === "echo" && TR.phase !== "res" ? "♪" : x.show || x.rep ? nHtml(nName(x.n)) : x.lbl ? esc(x.lbl) : TR.task.int ? TR.task.big : nHtml(nName(x.n));
 function trSideHtml() {
   const k = TR.task, r = TR.res, ph = TR.phase, tm = trTimer();
   const streak = tm ? `<span class="tr">без ошибки <b id="trTm">${mmss(TR.clean0 && ph !== "idle" ? now() - TR.clean0 : 0)}</b> / 2:00</span>` : `<span class="tr">${Math.min(TR.streak, 99)} из 12 подряд</span>`;
@@ -634,7 +634,8 @@ function trGraphHtml() {
   let s = `<defs><linearGradient id="trGS" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${GW}" y2="0"><stop offset="0" style="stop-color:var(--acc)"/><stop offset=".55" style="stop-color:var(--aq)"/><stop offset="1" style="stop-color:var(--acc)"/></linearGradient></defs>`;
   let lb = "", lastY = -99;
   lines.slice().sort((p, q) => y(p[0].m) - y(q[0].m)).forEach(([x, i]) => {
-    const Y = y(x.m), near = Y - lastY < 11, hide = i >= 0 && !x.show && !x.rep && i >= TR.pos && TR.phase !== "res" && k.int;
+    const Y = y(x.m), near = Y - lastY < 11, hide = i >= 0 && !x.show && !x.rep && i >= TR.pos && TR.phase !== "res" && (k.int || k.md === "echo");
+    if (k.md === "echo" && hide) return;
     s += `<line x1="0" x2="${GW}" y1="${Y.toFixed(1)}" y2="${Y.toFixed(1)}" style="stroke:${i < 0 || i < TR.pos ? "var(--acc)" : "var(--aq)"}" stroke-dasharray="4 5" opacity=".5" vector-effect="non-scaling-stroke"/>`;
     if (!near) { lb += `<span class="lb" style="top:${(Y / GH * 100).toFixed(1)}%">${hide ? "?" : nHtml(nName(x.n))}</span>`; lastY = Y; }
   });
@@ -669,8 +670,8 @@ function trDraw(m) {
     trKnob(pcT || pcS ? c : Math.max(-50, Math.min(50, (m - ea) * 100)), cls);
     const ct = (c > 0 ? "+" : c < 0 ? "−" : "") + Math.abs(c) + " ¢";
     if (gv) gv.innerHTML = (c > 0 ? "+" : c < 0 ? "−" : "") + Math.abs(c) + "<small>¢</small>";
-    if (md) { md.innerHTML = pcT ? ct : pcS ? "держите прежний звук" : "слышу " + nHtml(nName(trNameOf(r))); md.className = "md " + (pcT ? (Math.abs(c) <= tol ? "" : "lo") : "lo"); }
-    kbDot(m);
+    if (md) { md.innerHTML = pcT ? ct : pcS ? "держите прежний звук" : k.md === "echo" ? "не тот звук" : "слышу " + nHtml(nName(trNameOf(r))); md.className = "md " + (pcT ? (Math.abs(c) <= tol ? "" : "lo") : "lo"); }
+    kbDot(k.md === "echo" ? null : m);
   }
   const t = performance.now(); if (t - trLast < 60) return; trLast = t;
   trPath(t);
@@ -688,7 +689,8 @@ function trStepsArr() {
   const bad = ph === "res" && !TR.res.ok && !TR.res.quiz;
   k.seq.forEach((x, i) => {
     let t = trBigTxt(x), c = "";
-    if (i < TR.pos) { t = nHtml(nName(x.n)) + " ✓"; c = "dn"; }
+    if (k.md === "echo" && ph !== "res") t = i < TR.pos ? (i + 1) + "-й ✓" : (i + 1) + "-й";
+    if (i < TR.pos) { if (k.md !== "echo" || ph === "res") t = nHtml(nName(x.n)) + " ✓"; c = "dn"; }
     else if (bad && i === TR.pos) { t = nHtml(nName(TR.res.sung)) + " ✕"; c = "no"; }
     else if (ph === "res" && TR.res.ok) { t = nHtml(nName(x.n)) + " ✓"; c = "dn"; }
     else if (ph === "listen" && i === TR.pos && !pianoOn) c = "td";
