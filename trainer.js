@@ -737,7 +737,7 @@ function renderTrn() {
   if (ph === "nomic") msg = "Нет доступа к микрофону. Разрешите его в настройках телефона и нажмите «Начать».";
   else if (ph === "res" && !r.ok) msg = r.quiz ? "♪ звучит задание ещё раз" : k.int && r.code && !r.pcOk ? `Вы спели <b class="co">${esc(r.code === "прима" ? "приму" : r.code)}</b> — нужна <b class="aq">${esc(k.int.code)}</b> · ♪ задание и правильный звук` : "♪ звучит задание и правильный ответ";
   else if (ph === "res") msg = "♪ правильный вариант для сверки";
-  v.innerHTML = `<div class="thd"><button class="tbk" id="trBk">‹ <span>${esc(trTitle())}</span></button><span class="tright">${trSesOn() ? `<button class="tclk${T().ph === "over" ? " over" : ""}" id="trClk" aria-label="Время занятия">${trClkTxt()}</button>` : ""}<button class="tmode" id="trMode">${esc(trMdName())} ▾</button><button class="thow sm" id="trHow"><i>?</i></button></span></div>
+  v.innerHTML = `<div class="thd"><button class="tbk" id="trBk">‹ <span>${esc(trTitle())}</span></button><span class="tright">${trSesOn() ? `<button class="tclk${T().ph === "over" ? " over" : ""}" id="trClk" aria-label="Открыть занятие">${trClkTxt()}</button>` : ""}<button class="tmode" id="trMode">${esc(trMdName())} ▾</button><button class="thow sm" id="trHow"><i>?</i></button></span></div>
     <div class="tup">
       <div class="tkn">${trKnobHtml()}</div>
       <div class="tside" id="trSide">${trSideHtml()}</div>
@@ -759,7 +759,7 @@ function renderTrn() {
   on("#trHow", trHow);
   on("#trMode", trModeSheet);
   on("#trFin", trFinish);
-  on("#trClk", () => { if (T().ph === "over") { addMinute(); renderTrn(); } });
+  on("#trClk", () => go("ses"));   // часы → экран «Занятие» с большим циферблатом
   on("#trStart", () => { unlockAudio(); trSesStart(); TR.streak = 0; TR.offered = false; TR.clean0 = 0; TR.k94 = null; trGo(!!TR.task); });
   // ↺ — то же задание с самого начала (рояль заново; в «От клавиши» — снова сыграть ноту)
   on("#trPlay", () => {
@@ -989,7 +989,7 @@ function trSesStart() {
   else if (t.ph === "work" && t.paused) togglePause();
 }
 const trSesOn = () => T().ph !== "idle";
-const trClkTxt = () => T().ph === "over" ? "время вышло · +1 мин" : mmss(remain()) + (T().paused ? " · пауза" : "");
+const trClkTxt = () => T().ph === "over" ? "время вышло" : mmss(remain()) + (T().paused ? " · пауза" : "");
 // «Завершить»: стоп микрофона и рояля → обычное окно «Что сделано?»
 function trFinish() { micStop(); pianoStop(); kbAllOff(); TR.phase = "idle"; TR.run = null; renderTrn(); finishWork(); }
 setInterval(() => { const el = document.getElementById("trClk"); if (el) { const x = trClkTxt(); if (el.textContent !== x) el.textContent = x; el.classList.toggle("over", T().ph === "over"); } }, 500);
