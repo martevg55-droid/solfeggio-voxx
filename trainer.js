@@ -86,7 +86,7 @@ async function micStart(cb) {
     MIC.an.getFloatTimeDomainData(MIC.buf);
     const p = detect(MIC.buf, AC.sampleRate), t = performance.now();
     let m = null;
-    if (p && t > PIANO_END) {
+    if (p && t > PIANO_END && t > KB_END) {
       MIC.last.push(p.m); if (MIC.last.length > 3) MIC.last.shift();
       m = MIC.last.slice().sort((a, b) => a - b)[Math.floor(MIC.last.length / 2)];
     } else MIC.last = [];
@@ -819,7 +819,33 @@ function kbDot(m) {
   if (m == null || m < KLO || m > KHI) { d.style.opacity = 0; return; }
   d.style.opacity = 1; d.style.left = kbX(m) + "px"; d.classList.toggle("blk", isBlk(Math.round(m)));
 }
-function kbPress(m) { unlockAudio(); pianoPlay([[m, 0]], .9); }
+// Клавиша как у рояля: звучит, пока держат; отпустили — мягко затихает
+const KBV = {};       // звучащие клавиши: midi → голос
+let KBTOK = 0, KB_END = 0;
+const kbKeyEl = m => document.querySelector(`#kbStrip [data-m="${m}"]`);
+async function kbNoteOn(m) {
+  unlockAudio(); if (!AC) return;
+  kbNoteOff(m);
+  const v = {tok: ++KBTOK}; KBV[m] = v; KB_END = Infinity;
+  const el = kbKeyEl(m); if (el) { clearTimeout(el._t); el.classList.add("pl"); }
+  if (AC.state !== "running") { try { await AC.resume(); } catch (e) {} }
+  let b; try { b = await pianoBuf(pianoNear(m)); } catch (e) { return; }
+  if (KBV[m] !== v) return;   // уже отпустили, пока грузился звук
+  const s = AC.createBufferSource(), g = AC.createGain(), t = AC.currentTime + .01, vol = .8 * (S.set.vol || .7) / .7;
+  s.buffer = b; s.playbackRate.value = Math.pow(2, (m - pianoNear(m)) / 12);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006);
+  s.connect(g).connect(MASTER); s.start(t);
+  v.s = s; v.g = g; s.onended = () => { if (KBV[m] === v) kbNoteOff(m); };
+}
+function kbNoteOff(m) {
+  const v = KBV[m]; if (!v) return;
+  delete KBV[m];
+  const el = kbKeyEl(m); if (el) el.classList.remove("pl");
+  if (v.g && AC) { const t = AC.currentTime; try { v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.setTargetAtTime(0, t, .06); v.s.stop(t + .5); } catch (e) {} }
+  if (!Object.keys(KBV).length) KB_END = performance.now() + 500;
+}
+const kbAllOff = () => Object.keys(KBV).forEach(m => kbNoteOff(+m));
+function kbPress(m) { kbNoteOn(m); }
 function kbMount() {
   const show = $("#kbShow"); if (show) { show.onclick = () => { S.set.kbOn = true; save(); renderTrn(); }; return; }
   const keys = $("#kbKeys"), map = $("#kbMap"); if (!keys) return;
@@ -839,16 +865,16 @@ function kbMount() {
   keys.onpointermove = e => {
     if (!st) return;
     if (!S.set.kbLock) {
-      if (!st.scroll && Math.abs(e.clientX - st.x0) > 10) st.scroll = true;
+      if (!st.scroll && Math.abs(e.clientX - st.x0) > 10) { st.scroll = true; kbAllOff(); }
       if (st.scroll) { KB.x = st.kx - (e.clientX - st.x0); kbApply(); }
     } else {
       const el = keyAt(e.clientX, e.clientY), m = el && +el.dataset.m;
-      if (m && m !== st.cur) { st.cur = m; kbPress(m); }
+      if (m && m !== st.cur) { if (st.cur) kbNoteOff(st.cur); st.cur = m; kbPress(m); }
     }
   };
   // «От клавиши»: выбор — когда палец отпущен и клавиатуру не листали
-  keys.onpointerup = () => { const s = st; st = null; if (s && !s.scroll && s.cur && TR.phase === "pick") trKeyPick(s.cur); };
-  keys.onpointercancel = () => { st = null; };
+  keys.onpointerup = () => { const s = st; st = null; kbAllOff(); if (s && !s.scroll && s.cur && TR.phase === "pick") trKeyPick(s.cur); };
+  keys.onpointercancel = () => { st = null; kbAllOff(); };
   const mapGo = e => { const r = map.getBoundingClientRect(), W = KWH.length * kbW(); KB.x = (e.clientX - r.left) / r.width * W - keys.clientWidth / 2; kbApply(); };
   map.onpointerdown = e => { map.setPointerCapture(e.pointerId); mapGo(e); map.onpointermove = mapGo; };
   map.onpointerup = map.onpointercancel = () => { map.onpointermove = null; };
@@ -945,7 +971,7 @@ function trEnter() {
   if (TR.view === "ex" && !TR.task) TR.task = trNewTask();
 }
 function trLeave() {
-  micStop(); pianoStop(); if (["listen", "res", "quiz", "pick"].includes(TR.phase)) { TR.phase = "idle"; if (!TR.task) TR.task = trNewTask(); }
+  micStop(); pianoStop(); kbAllOff(); if (["listen", "res", "quiz", "pick"].includes(TR.phase)) { TR.phase = "idle"; if (!TR.task) TR.task = trNewTask(); }
   TR.run = null; $("#app").classList.remove("trnx");
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible" && MIC.on) { trLeave(); if (tab === "trn") renderTrn(); } });
