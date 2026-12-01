@@ -50,18 +50,22 @@ function pianoStop() { if (!AC) return; const t = AC.currentTime; PV.splice(0).f
 // Играть звуки: list = [[midi, через сколько секунд]]; dur — длина каждого
 async function pianoPlay(list, dur = 1.1) {
   unlockAudio(); if (!AC) return;
+  if (AC.state !== "running") { try { await AC.resume(); } catch (e) {} }
   const bufs = await Promise.all(list.map(([m]) => pianoBuf(pianoNear(m)).catch(() => null)));
-  const t0 = AC.currentTime + .03;
+  const t0 = AC.currentTime + .06, vol = .8 * (S.set.vol || .7) / .7;
   list.forEach(([m, at], i) => {
     const b = bufs[i]; if (!b) return;
     const s = AC.createBufferSource(), g = AC.createGain(), t = t0 + at;
     s.buffer = b; s.playbackRate.value = Math.pow(2, (m - pianoNear(m)) / 12);
-    g.gain.setValueAtTime(.95 * (S.set.vol || .7) / .7, t); g.gain.setValueAtTime(.95 * (S.set.vol || .7) / .7, t + dur); g.gain.setTargetAtTime(0, t + dur, .09);
-    s.connect(g).connect(MASTER); s.start(t); s.stop(t + dur + .6);
-    PV.push([s, g]); s.onended = () => { const k = PV.findIndex(v => v[0] === s); if (k >= 0) PV.splice(k, 1); };
+    // та же клавиша ещё звучит — мягко гасим её (без щелчка)
+    if (at === 0) PV.filter(v => v[2] === m).forEach(([s2, g2]) => { try { g2.gain.cancelScheduledValues(t); g2.gain.setTargetAtTime(0, t, .03); s2.stop(t + .25); } catch (e) {} });
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006);   // плавное начало — без щелчка
+    g.gain.setValueAtTime(vol, t + dur); g.gain.setTargetAtTime(0, t + dur, .09);
+    s.connect(g).connect(MASTER); s.start(t); s.stop(t + dur + .7);
+    PV.push([s, g, m]); s.onended = () => { const k = PV.findIndex(v => v[0] === s); if (k >= 0) PV.splice(k, 1); };
   });
   list.forEach(([m, at]) => setTimeout(() => kbFlash(m, dur * 1000), at * 1000 + 30));   // подсветка клавиш
-  const end = Math.max(...list.map(([, at]) => at)) + dur + .25;
+  const end = Math.max(...list.map(([, at]) => at)) + dur + .5;   // хвост ноты (эхоподавление выключено)
   PIANO_END = Math.max(PIANO_END, performance.now() + (end + .03) * 1000);
 }
 
@@ -72,11 +76,11 @@ async function micStart(cb) {
   if (MIC.on) return true;
   unlockAudio();
   try {
-    MIC.st = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: false, autoGainControl: false}});
+    MIC.st = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
   } catch (e) { return false; }
   const src = AC.createMediaStreamSource(MIC.st);
   MIC.an = AC.createAnalyser(); MIC.an.fftSize = 2048; src.connect(MIC.an);
-  MIC.buf = new Float32Array(2048); MIC.on = true; MIC.hist = []; MIC.last = [];
+  MIC.buf = new Float32Array(2048); MIC.on = true; MIC.hist = []; MIC.last = []; MIC.fresh = true;
   const loop = () => {
     if (!MIC.on) return;
     MIC.an.getFloatTimeDomainData(MIC.buf);
@@ -302,7 +306,7 @@ const TGEN = {
 const TMODES = [
   ["opora", "С опорой", "Рояль даёт звук — повторяете его — поёте второй звук.", [["рояль", "p"], ["повтор", "v"], ["ответ", "v"]]],
   ["mind", "В уме", "Рояль даёт звук — строите ответ в голове и сразу поёте его. Первый звук петь не нужно.", [["рояль", "p"], ["в уме", "m"], ["ответ", "v"]]],
-  ["key", "От клавиши", "Сами нажимаете любую клавишу — от неё строите и поёте ответ.", [["клавиша", "p"], ["ответ", "v"]]],
+  ["key", "От клавиши", "Рояль молчит: найдите стартовую ноту на клавиатуре, сыграйте её сами — и от неё спойте ответ.", [["вы играете", "p"], ["ответ", "v"]]],
   ["echo", "Эхо", "Рояль играет всё задание — повторяете голосом. Интервал потом нужно назвать.", [["рояль", "p"], ["повтор", "v"], ["какой?", "m"]]],
   ["rev", "Наоборот", "Звучит второй звук — поёте первый. В ладу — в обратном порядке.", [["рояль", "p"], ["начало", "v"]]]
 ];
@@ -320,6 +324,12 @@ function trModeApply(t) {
   if ((md === "echo" || md === "rev") && t.quiz && !t.int) md = "mind";
   t.md = md;
   if (t.int) t.int.base = t.anchor;
+  if (md === "key") {
+    // ученик сам находит и играет стартовую ноту (или тонику); рояль её не даёт
+    t.find = t.anchor ? {m: t.anchor.m, n: t.anchor.n} : t.key ? {m: t.key.m, n: t.key.n} : null;
+    if (t.find && t.anchor) t.prompt = t.prompt.filter(p => p[0] !== t.anchor.m);
+    return t;
+  }
   const hasChord = t.prompt.filter(p => p[1] === 0).length > 1, chord = hasChord ? t.prompt.filter(p => p[1] === 0) : [];
   if (md === "opora" && t.anchor && !pcEq(t.seq[0].m, t.anchor.m)) {
     t.seq = [{m: t.anchor.m, n: t.anchor.n, lbl: "", show: 1, rep: 1}].concat(t.seq); t.anchor = null;
@@ -360,36 +370,39 @@ function trRun() {
   if (!TR.run) { TR.run = {ts: now(), ex: (trEx() || {}).id, lbl: trTitle(), lv: (trEx() || {lv: TR.sel.lv}).lv, n: 0, ok: 0, err: {}}; S.trn = S.trn || []; S.trn.push(TR.run); if (S.trn.length > 300) S.trn.splice(0, S.trn.length - 300); }
   return TR.run;
 }
-function trPlayTask() { pianoStop(); const k = TR.task; if (!k) return; if (k.prompt.length) pianoPlay(k.prompt, k.pdur || 1.1); else if (k.hintChord) pianoPlay(k.hintChord.map(m => [m, 0]), 1.2); }
+function trPlayTask() { pianoStop(); const k = TR.task; if (!k) return; if (k.prompt.length) pianoPlay(k.prompt, k.pdur || 1.1); else if (k.hintChord) pianoPlay(k.hintChord.map(m => [m, 0]), 1.2); else if (k.find && TR.phase !== "pick") pianoPlay([[k.find.m, 0]], 1.1); }
+const trKeyFind = () => TR.task && TR.task.md === "key" && TR.task.find;
 // Новое задание (или то же ещё раз) и начать слушать
 async function trGo(same) {
-  if (!same) {
-    TR.last = TR.task;
-    if (trMd() === "key") { TR.task = null; TR.phase = "pick"; TR.res = null; micStop(); S.set.kbOn = true; renderTrn(); return; }
-    TR.task = trNewTask();
-  }
+  if (!same) { TR.last = TR.task; TR.task = trNewTask(); }
   if (!TR.task) { toast("Диапазон голоса слишком узкий для этого упражнения"); TR.phase = "idle"; renderTrn(); return; }
+  if (trKeyFind()) { TR.phase = "pick"; TR.res = null; TR.msg = ""; kbTargets([]); S.set.kbOn = true; kbCenter(TR.task.find.m + (Math.random() * 10 - 5)); renderTrn(); return; }
   trListen(true);
 }
-async function trListen(play) {
+async function trListen(play, ign = 0) {
   TR.phase = "listen"; TR.res = null; TR.ign = null; TR.ignT = 0; TR.t0 = performance.now(); TR.msg = ""; TR.pos = 0; TR.gap = false; TR.qi = 0;
   if (!TR.clean0) TR.clean0 = now();
   MIC.hist = []; MIC.last = [];
   kbTargets([]); kbCenter(TR.task.anchor ? TR.task.anchor.m : TR.task.seq[0].m);
   renderTrn();
+  TR.ignT = performance.now() + 60000;
   const ok = await micStart(trFrame);
   if (!ok) { TR.phase = "nomic"; renderTrn(); return; }
+  // микрофон только что открылся — даём звуку телефона переключиться, иначе начало ноты пропадает
+  if (MIC.fresh) { MIC.fresh = false; await new Promise(r => setTimeout(r, 450)); if (TR.phase !== "listen") return; }
   if (play) trPlayTask();
   // пока звучит подсказка — не слушаем
   const k = TR.task, dur = play && k.prompt.length ? Math.max(...k.prompt.map(p => p[1])) + (k.pdur || 1.1) : 0;
-  TR.ignT = performance.now() + dur * 1000;
+  TR.ignT = performance.now() + Math.max(dur * 1000, ign);
 }
 // Режим «От клавиши»: ученик нажал клавишу
 function trKeyPick(m) {
-  if (TR.phase !== "pick") return;
-  const t = trNewTask(m); if (!t) return;
-  TR.task = t; trListen(!t.int);   // интервал: нажатая клавиша уже прозвучала
-  if (t.int) TR.ignT = performance.now() + 900;
+  if (TR.phase !== "pick" || !trKeyFind()) return;
+  const f = TR.task.find;
+  if (m === f.m) return trListen(TR.task.prompt.length > 0, 900);   // нашёл — нота уже прозвучала, теперь поёт
+  const x = nMk(m);
+  if (pcEq(m, f.m)) trSetMsg("Это " + nHtml(nFull(x)), "нужна " + nHtml(nFull(f.n)) + " — другая октава");
+  else trSetMsg("Это " + nHtml(nName(x)), "найдите " + nHtml(nFull(f.n)));
 }
 const trSetMsg = (a, b) => { const el = $("#trMsg"); if (el) el.innerHTML = a + (b ? " <small>" + b + "</small>" : ""); };
 function trFrame(m, t) {
@@ -414,7 +427,7 @@ function trFrame(m, t) {
   if (pcEq(r, exp.m) && Math.abs(c) <= trTol()) {
     TR.pos++; TR.ignT = t; buzz(10); TR.lastC = c; TR.lastM = st.m;
     if (TR.pos < k.seq.length) { TR.gap = k.seq[TR.pos].m === exp.m; trSetMsg(""); trSide(); trSteps(); trRetrace(); return; }
-    if (k.quiz) { TR.phase = "quiz"; micStop(); renderTrn(); return; }
+    if (k.quiz) { TR.phase = "quiz"; renderTrn(); return; }
     return trDone(true, {cents: c, mf: st.m});
   }
   trDone(false, {cents: c, mf: st.m, pcOk: pcEq(r, exp.m), exp});
@@ -436,7 +449,7 @@ function trDone(ok, r) {
       r.sung = r.pcOk ? k.seq[TR.pos].n : TIV[r.code] ? nRespell([A.n, nMove(A.n, r.code, k.int.d)])[1] : nMk(sm);
     } else { const e = r.exp; r.sungM = sm + 12 * Math.round((e.m - sm) / 12); r.sung = pcEq(sm, e.m) ? e.n : nMk(r.sungM); }
   }
-  TR.res = r; TR.phase = "res"; micStop();
+  TR.res = r; TR.phase = "res";
   const run = trRun(); run.n++; run.t1 = now(); TR.n++;
   if (ok) { run.ok++; TR.ok++; TR.streak++; buzz(15); }
   else { TR.streak = 0; TR.clean0 = now(); run.err[k.err] = (run.err[k.err] || 0) + 1; buzz([40, 60, 40]); }
@@ -444,8 +457,8 @@ function trDone(ok, r) {
   kbTargets(ok ? [] : [r.exp ? r.exp.m : k.seq[k.seq.length - 1].m]);
   renderTrn();
   // сверка: при верном — правильный вариант; при ошибке — задание и правильный ответ
-  setTimeout(() => { if (TR.phase !== "res") return; const off = !ok && k.prompt.length ? Math.max(...k.prompt.map(p => p[1])) + 1.1 : 0;
-    const list = (ok ? [] : k.prompt.map(p => [p[0], p[1]])).concat(k.verify.map(p => [p[0], p[1] + off])); pianoPlay(list, .9); }, 250);
+  setTimeout(() => { if (TR.phase !== "res") return; const pr = k.prompt.length ? k.prompt : k.find ? [[k.find.m, 0]] : [], off = !ok && pr.length ? Math.max(...pr.map(p => p[1])) + 1.1 : 0;
+    const list = (ok ? [] : pr.map(p => [p[0], p[1]])).concat(k.verify.map(p => [p[0], p[1] + off])); pianoPlay(list, .9); }, 250);
   const goal = trTimer() ? now() - TR.clean0 >= 120000 : TR.streak === 12;
   if (ok && goal) setTimeout(trOffer, 900);
 }
@@ -477,7 +490,7 @@ function trOpen(sel) {
   TR.sel = sel; S.set.trSel = sel; save();
   TR.streak = 0; TR.offered = false; TR.clean0 = 0; TR.k94 = null; TR.run = null; TR.n = 0; TR.ok = 0; TR.res = null;
   TR.view = "ex"; TR.cat = trCatOf(sel);
-  TR.task = trMd() === "key" ? null : trNewTask(); TR.phase = "idle";
+  TR.task = trNewTask(); TR.phase = "idle";
   if (TR.task) kbCenter(TR.task.anchor ? TR.task.anchor.m : TR.task.seq[0].m); else kbCenter((trRange()[0] + trRange()[1]) / 2);
   if (tab === "trn") { renderTrn(); $("#v-trn").scrollTop = 0; }
 }
@@ -536,9 +549,9 @@ function trModeSheet() {
     <button class="num pick" id="mdRng" style="margin-top:14px"><span>Диапазон голоса и строгость</span><span class="pv">${esc(rangeText(trRange()))} · ±${trTol()}¢ ›</span></button>`, sh => {
     sh.querySelectorAll("[data-md]").forEach(b => b.onclick = () => {
       S.set.trMode = b.dataset.md; save(); closeSheet(); micStop(); pianoStop();
-      TR.streak = 0; TR.res = null; TR.phase = "idle"; TR.task = trMd() === "key" ? null : trNewTask(); renderTrn();
+      TR.streak = 0; TR.res = null; TR.phase = "idle"; TR.task = trNewTask(); renderTrn();
     });
-    sh.querySelector("#mdRng").onclick = () => openRange(() => { if (TR.phase === "idle") TR.task = trMd() === "key" ? null : trNewTask(); renderTrn(); });
+    sh.querySelector("#mdRng").onclick = () => openRange(() => { if (TR.phase === "idle") TR.task = trNewTask(); renderTrn(); });
   });
 }
 
@@ -584,8 +597,8 @@ function trSideHtml() {
   const k = TR.task, r = TR.res, ph = TR.phase, tm = trTimer();
   const streak = tm ? `<span class="tr">без ошибки <b id="trTm">${mmss(TR.clean0 && ph !== "idle" ? now() - TR.clean0 : 0)}</b> / 2:00</span>` : `<span class="tr">${Math.min(TR.streak, 99)} из 12 подряд</span>`;
   const lab = (t, c) => `<span class="cap0 ${c || ""}">${t}</span>`;
-  if (ph === "pick") return lab("Нажмите") + `<span class="big">♪</span><span class="tr">любую клавишу — от неё задание</span>`;
   if (!k) return lab("Задание") + `<span class="big">…</span>`;
+  if (ph === "pick") return lab("Сыграйте") + `<span class="big">${nHtml(nName(k.find.n))}</span><span class="tr">${nHtml(nOct(k.find.m))} · потом ${k.big}</span>`;
   if (ph === "idle" || ph === "nomic") return lab("Задание") + `<span class="big ${k.big.length > 5 ? "sm" : ""}">${k.big}</span>` + streak;
   if (ph === "listen") {
     const x = k.seq[TR.pos], first = TR.pos === 0;
@@ -660,11 +673,11 @@ function trDraw(m) {
 /* ---------- Шаги под линией ---------- */
 function trStepsArr() {
   const k = TR.task, ph = TR.phase, out = [];
-  if (ph === "pick") return [["клавиша", "td"], ["ответ", ""]];
   if (!k) return [];
+  if (ph === "pick") return [["сыграйте " + nHtml(nName(k.find.n)), "td"], ["ответ", ""]];
   const pianoOn = ph === "listen" && performance.now() < TR.ignT;
   const st0 = ph === "idle" || ph === "nomic" ? "" : pianoOn ? "td" : "dn";
-  out.push([k.md === "key" ? "клавиша" : k.prompt.length > 2 ? "аккорд" : "рояль", st0]);
+  out.push([k.md === "key" && k.find ? nHtml(nName(k.find.n)) : k.prompt.length > 2 ? "аккорд" : "рояль", st0]);
   if (k.md === "mind") out.push(["в уме", ph === "listen" && !pianoOn && TR.pos === 0 ? "td" : st0 === "dn" ? "dn" : ""]);
   const bad = ph === "res" && !TR.res.ok && !TR.res.quiz;
   k.seq.forEach((x, i) => {
@@ -702,7 +715,7 @@ function renderTrn() {
   const k = TR.task, r = TR.res, ph = TR.phase;
   let main;
   if (ph === "idle" || ph === "nomic") main = `<button class="go" id="trStart">${TICO.play} Начать</button>`;
-  else if (ph === "pick") main = `<button class="go ghost" id="trSkip" disabled>Нажмите клавишу</button>`;
+  else if (ph === "pick") main = `<button class="go ghost" id="trSkip">Пропустить</button>`;
   else if (ph === "listen" || ph === "quiz") main = `<button class="go ghost" id="trSkip">Пропустить</button>`;
   else if (r.ok) main = `<button class="go" id="trNext">Дальше ${TICO.play}</button>`;
   else main = `<button class="go" id="trAgain">Ещё раз</button><button class="sq" id="trSkip" aria-label="Другое задание">${TICO.skip}</button>`;
@@ -732,7 +745,7 @@ function renderTrn() {
   on("#trBk", trBack);
   on("#trHow", trHow);
   on("#trMode", trModeSheet);
-  on("#trStart", () => { unlockAudio(); TR.streak = 0; TR.offered = false; TR.clean0 = 0; TR.k94 = null; if (trMd() === "key" || !TR.task) trGo(false); else trListen(true); });
+  on("#trStart", () => { unlockAudio(); TR.streak = 0; TR.offered = false; TR.clean0 = 0; TR.k94 = null; trGo(!!TR.task); });
   on("#trPlay", () => {
     if (!TR.task) return;
     if (TR.phase === "res") { pianoStop(); pianoPlay(TR.task.verify, .9); }
@@ -919,10 +932,10 @@ function trnDayHtml(day) {
 /* ---------- Вход и выход ---------- */
 function trEnter() {
   pianoPreload([trRange()[0], (trRange()[0] + trRange()[1]) / 2, trRange()[1]]);
-  if (TR.view === "ex" && !TR.task && trMd() !== "key") TR.task = trNewTask();
+  if (TR.view === "ex" && !TR.task) TR.task = trNewTask();
 }
 function trLeave() {
-  micStop(); pianoStop(); if (["listen", "res", "quiz", "pick"].includes(TR.phase)) { TR.phase = "idle"; if (!TR.task && trMd() !== "key") TR.task = trNewTask(); }
+  micStop(); pianoStop(); if (["listen", "res", "quiz", "pick"].includes(TR.phase)) { TR.phase = "idle"; if (!TR.task) TR.task = trNewTask(); }
   TR.run = null; $("#app").classList.remove("trnx");
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible" && MIC.on) { trLeave(); if (tab === "trn") renderTrn(); } });
