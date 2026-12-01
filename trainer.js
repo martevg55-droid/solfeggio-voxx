@@ -715,6 +715,15 @@ const TICO = {
   lock: '<svg viewBox="0 0 12 12"><rect x="2" y="5.5" width="8" height="5.5" rx="1"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/></svg>',
   unlock: '<svg viewBox="0 0 12 12"><rect x="2" y="5.5" width="8" height="5.5" rx="1"/><path d="M4 5.5V4a2 2 0 0 1 3.9-.6"/></svg>'
 };
+// Всё упражнение должно помещаться над клавиатурой: если не влезает — сжимаем ступенями (меньше диск и линия)
+const TR_LAND = matchMedia("(orientation: landscape) and (max-height: 560px)");
+function trFit() {
+  const v = $("#v-trn"); if (!v || TR.view !== "ex") return;
+  v.classList.remove("f1", "f2");
+  if (TR_LAND.matches) return;
+  for (const c of ["f1", "f2"]) { if (v.scrollHeight <= v.clientHeight + 1) break; v.classList.remove("f1"); v.classList.add(c); }
+}
+addEventListener("resize", () => { if (tab === "trn") trFit(); });
 function renderTrn() {
   const v = $("#v-trn"); if (!v || tab !== "trn") return;
   $("#app").classList.toggle("trnx", TR.view === "ex");
@@ -744,7 +753,7 @@ function renderTrn() {
       <div class="act tact"><button class="sq" id="trPlay" aria-label="Это задание заново">${TICO.rep}</button><button class="sq ${S.set.kbOn !== false ? "on" : ""}" id="trKbT" aria-label="Клавиатура">${TICO.kb}</button>${main}${trSesOn() && ph !== "idle" && ph !== "nomic" ? `<button class="go ghost tfin" id="trFin">Завершить</button>` : ""}</div>
     </div>
     ${kbHtml()}`;
-  kbMount();
+  kbMount(); trFit();
   if (ph === "res" && r.mf != null) { trPath(r.at); trKnob(r.ok || r.pcOk ? r.cents : (r.cents < 0 ? -50 : 50), r.ok ? "ok" : "no"); kbDot(null); }
   else if (ph === "quiz") { trPath(performance.now()); trKnob(TR.lastC || 0, "ok"); }
   else if (ph === "idle" || ph === "pick" || ph === "nomic") $("#trKnob").classList.add("idle");
@@ -1080,6 +1089,17 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .tmsg2 .co{color:var(--co)}.tmsg2 .aq{color:var(--aq)}
 .tquiz{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
 .tquiz .tag{font-size:14px;padding:11px 16px}
+/* не помещается над клавиатурой — компактнее */
+#v-trn.f1 .tknw{width:min(140px,38vw)}#v-trn.f1 .tup .tside{width:calc(100% - min(140px,38vw) - 8px)}
+#v-trn.f1 .tup .tkn,#v-trn.f1 .tup .tside{margin-top:4px}
+#v-trn.f1 .tgr .gh{margin-top:4px;padding-bottom:4px}#v-trn.f1 .tgraph{height:76px}
+#v-trn.f1 .tquiz{margin-top:8px}#v-trn.f1 .tquiz .tag{padding:8px 14px}
+#v-trn.f1 .tsub{margin-top:5px}#v-trn.f1 .tact{margin-top:6px}#v-trn.f1 .tact .go{height:48px}#v-trn.f1 .tact .sq{width:48px;height:48px}
+#v-trn.f2 .tknw{width:min(116px,32vw)}#v-trn.f2 .tup .tside{width:calc(100% - min(116px,32vw) - 8px)}
+#v-trn.f2 .tup .tkn,#v-trn.f2 .tup .tside{margin-top:2px}#v-trn.f2 .tside .big{font-size:min(44px,12vw)}
+#v-trn.f2 .tgr .gh{display:none}#v-trn.f2 .tgraph{height:60px;margin-top:4px}
+#v-trn.f2 .tquiz{margin-top:6px;gap:6px}#v-trn.f2 .tquiz .tag{padding:7px 12px;font-size:13px}
+#v-trn.f2 .tsub{margin-top:4px}#v-trn.f2 .tact{margin-top:4px}#v-trn.f2 .tact .go{height:44px}#v-trn.f2 .tact .sq{width:44px;height:44px}
 .tact{margin-top:10px}
 .tact .go.tfin{flex:none;width:auto;padding:0 12px;font-size:12px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--txt2)}
 .tclk{height:30px;padding:0 11px;border-radius:15px;border:1px solid var(--line2);font-size:12px;font-weight:700;color:var(--txt2);white-space:nowrap;font-variant-numeric:tabular-nums}
