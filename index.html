@@ -291,6 +291,7 @@ button.tag{padding:8px 12px}
 .nvt{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px}
 .nvt b{font-family:var(--serif);font-weight:600;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nvt span{font-size:14px;color:var(--acc);font-variant-numeric:tabular-nums;white-space:nowrap}
+.nvt span:not(:empty){padding:3px 10px;border:1px solid var(--acc);border-radius:13px;cursor:pointer;align-self:center}
 #nvPdf{text-decoration:none;color:var(--txt)}
 #nvF{flex:1;width:100%;border:0;background:#fff}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:30;background:var(--toast);color:var(--toastTxt);border:0;font-size:13.5px;font-weight:500;padding:12px 18px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:.25s;max-width:88vw;text-align:center}
@@ -363,7 +364,7 @@ body>*{transition:opacity .18s ease-out}
 <div id="nv" hidden>
   <div class="nvh">
     <button class="icb" id="nvX" aria-label="Закрыть ноты"><svg class="ic"><use href="#i-x"/></svg></button>
-    <div class="nvt"><b id="nvTitle"></b><span id="nvT"></span></div>
+    <div class="nvt"><b id="nvTitle"></b><span id="nvT" role="button" aria-label="Открыть занятие"></span></div>
     <a class="tag" id="nvPdf" target="_blank" rel="noopener">PDF</a><script>if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())document.getElementById("nvPdf").style.display="none"</script>
   </div>
   <iframe id="nvF" title="Ноты"></iframe>
@@ -1250,6 +1251,8 @@ function nvFrame(url) {
 function closeNotes() { if ($("#nv").hidden) return; $("#nv").hidden = true; nvFrame(""); }
 $("#nvX").onclick = () => { const st = history.state && history.state.nv; closeNotes(); if (st) history.back(); };
 window.addEventListener("popstate", closeNotes);
+// нажали на время в нотах — закрыть ноты и вернуться к циферблату занятия (там пауза)
+$("#nvT").onclick = () => { if (T().ph === "idle") return; $("#nvX").click(); if (tab !== "ses") go("ses"); };
 // Android «назад» (вызывается из приложения): закрыть ноты или окно; false — закрывать нечего, приложение выходит
 window.voxxBack = () => {
   if (!$("#nv").hidden) { const st = history.state && history.state.nv; closeNotes(); if (st) history.back(); return true; }
