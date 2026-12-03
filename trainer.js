@@ -636,7 +636,7 @@ function trGraphHtml() {
   let lb = "", lastY = -99;
   lines.slice().sort((p, q) => y(p[0].m) - y(q[0].m)).forEach(([x, i]) => {
     const Y = y(x.m), near = Y - lastY < 11, hide = i >= 0 && !x.show && !x.rep && i >= TR.pos && TR.phase !== "res" && (k.int || k.md === "echo");
-    if (k.md === "echo" && hide) return;
+    if (k.md === "echo" && TR.phase !== "res") return;   // эхо: ни линий, ни названий нот, пока не ответили
     s += `<line x1="0" x2="${GW}" y1="${Y.toFixed(1)}" y2="${Y.toFixed(1)}" style="stroke:${i < 0 || i < TR.pos ? "var(--acc)" : "var(--aq)"}" stroke-dasharray="4 5" opacity=".5" vector-effect="non-scaling-stroke"/>`;
     if (!near) { lb += `<span class="lb" style="top:${(Y / GH * 100).toFixed(1)}%">${hide ? "?" : nHtml(nName(x.n))}</span>`; lastY = Y; }
   });
