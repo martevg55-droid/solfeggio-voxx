@@ -466,20 +466,7 @@ function trDone(ok, r) {
   // сверка: при верном — правильный вариант; при ошибке — задание и правильный ответ
   setTimeout(() => { if (TR.phase !== "res") return; const pr = k.prompt.length ? k.prompt : k.find ? [[k.find.m, 0]] : [], off = !ok && pr.length ? Math.max(...pr.map(p => p[1])) + 1.1 : 0;
     const list = (ok ? [] : pr.map(p => [p[0], p[1]])).concat(k.verify.map(p => [p[0], p[1] + off])); pianoPlay(list, .9); }, 250);
-  const goal = trTimer() ? now() - TR.clean0 >= 120000 : TR.streak === 12;
-  if (ok && goal && !TR.again) setTimeout(trOffer, 900);
-}
-function trOffer() {
-  const e = trEx(); if (!e) return;
-  const st = stagesOf(e)[0];
-  if (TR.offered || isClosed(e.id, st)) return;
-  TR.offered = true;
-  openSheet(`<div class="ttl" style="font-size:28px">${trTimer() ? "2 минуты без ошибки" : "12 подряд без ошибки"}</div>
-    <p class="sub" style="margin:8px 0 16px">Это зачёт упражнения. Отметить <b>${esc(e.id + " " + e.name.split(" — ")[0])}</b> пройденным?</p>
-    <button class="sbtn" id="trMk">Отметить пройденным</button><button class="sbtn2" id="trNo">Не сейчас</button>`, sh => {
-    sh.querySelector("#trMk").onclick = () => { flush(); setClosed(e.id, st, true); save(); closeSheet(); toast("Упражнение " + e.id + " пройдено ✓"); };
-    sh.querySelector("#trNo").onclick = closeSheet;
-  });
+
 }
 
 /* ---------- Экраны: выбор → список → упражнение ---------- */
@@ -542,7 +529,7 @@ function trHow() {
     <li><b>Слушайте.</b> Рояль даёт звук или аккорд. Пока он звучит, микрофон не слушает. <b>↺</b> — это же задание заново, с самого начала (повтор уже спетого в серию не идёт).</li>
     <li><b>Пойте.</b> В любой октаве. Засчитывается звук, который простоял ровно полсекунды. Если звук неточный или не тот — есть 3 секунды подтянуть его.</li>
     <li><b>Диск</b> — точность: метка у ▼ — чисто, бирюзовая дуга — допуск. <b>Линия</b> — ваш голос, под ней — шаги задания.</li>
-    <li><b>12 подряд без ошибки</b> (в 9.5 — 2 минуты) — приложение предложит отметить упражнение. Решаете вы.</li>
+    <li><b>Счёт</b>: сколько верно, сколько ошибок и процент. Если в двух последних тренировках меньше 80% — упражнение попадёт в «Повторить».</li>
     <li><b>Клавиатура</b> листается пальцем, замок фиксирует её, − и + меняют ширину клавиш. Рамка сверху — где вы среди 88 клавиш, бирюза — ваш диапазон. Поверните телефон — клавиши станут крупнее.</li>
     <li><b>Диапазон голоса и строгость</b> — в листе режимов.</li></ol>
     <div class="lbl">Режимы</div>${TMODES.map(m => `<p class="sub" style="margin-top:6px"><b style="color:var(--txt)">${m[1]}</b> — ${esc(m[2])}</p>`).join("")}
@@ -602,7 +589,7 @@ function trNameOf(r) {
 const trBigTxt = x => TR.task.md === "echo" && TR.phase !== "res" ? "♪" : x.show || x.rep ? nHtml(nName(x.n)) : x.lbl ? esc(x.lbl) : TR.task.int ? TR.task.big : nHtml(nName(x.n));
 function trSideHtml() {
   const k = TR.task, r = TR.res, ph = TR.phase, tm = trTimer();
-  const streak = tm ? `<span class="tr">без ошибки <b id="trTm">${mmss(TR.clean0 && ph !== "idle" ? now() - TR.clean0 : 0)}</b> / 2:00</span>` : `<span class="tr">${Math.min(TR.streak, 99)} из 12 подряд</span>`;
+  const streak = tm ? `<span class="tr">без ошибки <b id="trTm">${mmss(TR.clean0 && ph !== "idle" ? now() - TR.clean0 : 0)}</b> / 2:00</span>` : `<span class="tr">${TR.n ? "верно " + TR.ok + " · ошибок " + (TR.n - TR.ok) + " · " + Math.round(TR.ok / TR.n * 100) + "%" : "верно 0 · ошибок 0"}</span>`;
   const lab = (t, c) => `<span class="cap0 ${c || ""}">${t}</span>`;
   if (!k) return lab("Задание") + `<span class="big">…</span>`;
   if (ph === "pick") return lab("Сыграйте") + `<span class="big">${nHtml(nName(k.find.n))}</span><span class="tr">${nHtml(nOct(k.find.m))} · потом ${k.big}</span>`;
@@ -990,7 +977,7 @@ function trSesStart() {
 }
 const trSesOn = () => T().ph !== "idle";
 const trClkTxt = () => T().ph === "over" ? "время вышло" : mmss(remain()) + (T().paused ? " · пауза" : "");
-// «Завершить»: стоп микрофона и рояля → обычное окно «Что сделано?»
+// «Завершить»: стоп микрофона и рояля, время занятия записывается в журнал
 function trFinish() { micStop(); pianoStop(); kbAllOff(); TR.phase = "idle"; TR.run = null; renderTrn(); finishWork(); }
 setInterval(() => { const el = document.getElementById("trClk"); if (el) { const x = trClkTxt(); if (el.textContent !== x) el.textContent = x; el.classList.toggle("over", T().ph === "over"); } }, 500);
 function trLeave() {

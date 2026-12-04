@@ -212,6 +212,29 @@ input{font:inherit;color:inherit}
 .pip.h{background:linear-gradient(90deg,var(--mut) 50%,transparent 50%);border-color:var(--mut)}
 .pip.c{border-color:var(--acc);box-shadow:0 0 0 2px var(--accG)}
 .pip.x{visibility:hidden}
+.sws{display:inline-flex;gap:5px;flex:none;align-items:center;vertical-align:-3px}
+.swi{width:16px;height:17px;flex:none;overflow:visible}
+.swi .o{fill:none;stroke:var(--mut2);stroke-width:1.6}
+.swi .b{fill:var(--mut2)}.swi .b2,.swi .h{stroke:var(--mut2);stroke-width:1.6;stroke-linecap:round}
+.swi .a{fill:none;stroke:var(--acc);stroke-width:2.4;stroke-linecap:round}
+.swi.p .o{stroke:var(--mut)}.swi.p .h{stroke:var(--acc)}
+.swi.d .o{fill:var(--acc);stroke:var(--acc)}.swi.d .b{fill:var(--acc)}.swi.d .b2{stroke:var(--acc)}
+.swi .k{fill:none;stroke:var(--bg);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.swi .w{fill:none;stroke:var(--acc);stroke-width:1.4;opacity:0;transform-box:fill-box;transform-origin:center}
+.swi.ring{animation:swRing .9s ease-in-out;transform-origin:50% 20%}
+.swi.ring .w{animation:swWave .9s ease-out .15s}
+.swi.pop .o{animation:swFill .45s ease-out}
+.swi.pop .k{stroke-dasharray:14;stroke-dashoffset:14;animation:swChk .35s ease-out .25s forwards}
+@keyframes swRing{0%,100%{transform:rotate(0)}10%{transform:rotate(-16deg)}20%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}50%{transform:rotate(-8deg)}60%{transform:rotate(6deg)}70%{transform:rotate(-3deg)}80%{transform:rotate(2deg)}}
+@keyframes swWave{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.9)}}
+@keyframes swFill{0%{fill:transparent}100%{fill:var(--acc)}}
+@keyframes swChk{to{stroke-dashoffset:0}}
+.apr{display:flex;align-items:center;gap:8px;flex:none}
+.apr small{font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
+.apq{border-color:var(--line2)}.apq .swi{width:24px;height:26px}
+.apbig{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.apbig .sws{gap:9px}.apbig .swi{width:24px;height:26px}
+.apbig div{flex:1;min-width:0}.apbig b{font-weight:600;font-size:14.5px;display:block}.apbig p{font-size:12px;color:var(--mut);margin-top:3px}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .srow b{font-weight:600;font-size:14.5px}
 .srow p{font-size:12px;color:var(--mut);margin-top:3px}
@@ -227,6 +250,21 @@ button.tag{padding:8px 12px}
 .hleg{display:flex;justify-content:flex-end;gap:4px;align-items:center;font-size:10px;color:var(--mut);margin-top:6px}
 .hleg i{width:11px;height:11px;border-radius:3px;display:inline-block}
 .hleg i.l0{background:var(--h0)}.hleg i.l1{background:var(--h1)}.hleg i.l2{background:var(--h2)}.hleg i.l3{background:var(--h3)}.hleg i.l4{background:var(--h4)}
+.seg{display:flex;gap:6px;margin-top:10px}.seg .tag{flex:1;text-align:center;padding:8px 4px}
+.chh{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;font-size:11.5px;color:var(--mut)}
+.chart{position:relative;height:120px;display:flex;align-items:flex-end;gap:3px;margin-top:8px;border-bottom:1px solid var(--line2)}
+.chart .cb{flex:1;display:flex;flex-direction:column-reverse;min-width:0;height:100%;justify-content:flex-start}
+.chart .cb i{display:block;width:100%;border-radius:2px;margin-top:1px}
+.chart .cb.t{outline:1px solid var(--line2);outline-offset:1px;border-radius:2px}
+.chart .avg{position:absolute;left:0;right:0;border-top:1px dashed var(--mut2)}
+.chx{display:flex;gap:3px;font-size:9.5px;color:var(--mut);margin-top:4px}.chx span{flex:1;text-align:center;min-width:0;overflow:hidden}
+.cleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--mut);margin-top:8px}.cleg span{display:flex;align-items:center;gap:5px}.cleg i{width:9px;height:9px;border-radius:2px}
+.exm{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;width:100%}
+.exm .nm{width:132px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.exm .bw{flex:1;height:6px;border-radius:3px;background:var(--h0);overflow:hidden}.exm .bw i{display:block;height:100%;border-radius:3px}
+.exm .vv{flex:none;min-width:52px;text-align:right;font-variant-numeric:tabular-nums;color:var(--txt2)}
+.exm .tag{padding:3px 7px;font-size:9.5px}
+.exm .tag.co{color:var(--co);border-color:var(--co)}
 .rep{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;font-size:13.5px;border-bottom:1px solid var(--line)}
 .rep small{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
 .day{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);margin-top:18px}
@@ -375,7 +413,7 @@ body>*{transition:opacity .18s ease-out}
 
 <script>
 "use strict";
-const VERSION = "3.3";
+const VERSION = "3.4";
 /* ---------- Программа (номера как в PDF) ---------- */
 const LEVELS = [
  [1,"Секунды",[["1.1","Секунды по хроматизму — базовое упражнение"],["1.2","Альтернатива 2б / 2м"],["1.3","Мешающий звуковой фактор на секундах"],["1.4","Переключение регистра на секунде — 8 моделей"],["1.5","Комбинаторика — гаммы из заданных интервалов"],["1.6","Тест уровня 1",1]]],
@@ -397,7 +435,7 @@ const PAIRS = EX.flatMap(e => stagesOf(e).map(st => [e.id, st]));
 
 /* ---------- Данные ---------- */
 const KEY = "voxx-solfeggio-v1";
-const DEF = {v:1, set:{work:25, brk:5, long:15, goal:4, sound:true, vibe:true, vol:.7, sndWork:"bell", sndBreak:"rooster", clef:"bass", theme:"auto"}, cur:{ex:"1.1", st:0}, closed:{}, rev:{}, ses:[],
+const DEF = {v:1, set:{work:25, brk:5, long:15, goal:4, sound:true, loud:true, vibe:true, vol:.7, sndWork:"bell", sndBreak:"rooster", clef:"bass", theme:"auto"}, cur:{ex:"1.1", st:0}, closed:{}, plan:{}, rev:{}, ses:[],
   tm:{ph:"idle", start:0, paused:0, acc:0, dur:0}, pend:null, backup:0, created:Date.now()};
 const clone = o => JSON.parse(JSON.stringify(o));
 function merge(s) {
@@ -426,6 +464,14 @@ function merge(s) {
     if (r.pend && r.pend.parts) r.pend.parts.forEach(p => p.st = fix(p.ex, p.st));
   }
   if (r.pend && !r.pend.parts) r.pend = {parts:[{ex:r.pend.ex, st:r.pend.st, ms:r.pend.ms}], end:r.pend.end, late:r.pend.late, plan:r.set.work * 60000};
+  // 3.4: вместо «Пройдено» — подходы. Отметки снимаются, минуты остаются и идут в подходы
+  if (!r.ap) {
+    r.ap = 1; r.closed = {};
+    const p = r.pend;
+    if (p && p.parts) { const g = p.end || Date.now(), tot = p.parts.reduce((a, x) => a + x.ms, 0);
+      p.parts.forEach((x, i) => r.ses.push({id:g + i, g, ts:g, ex:x.ex, st:x.st, ms:Math.round(x.ms), full:tot >= .8 * (p.plan || 1), r:null, e:null})); }
+  }
+  r.pend = null; if (!r.plan || typeof r.plan !== "object") r.plan = {};
   return r;
 }
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return merge(s); } catch (e) {} return clone(DEF); }
@@ -455,17 +501,40 @@ let toastT;
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 3200); }
 
 /* ---------- Прогресс ---------- */
-const isClosed = (id, st) => !!(S.closed[id] && S.closed[id][st]);
-function setClosed(id, st, v) { S.closed[id] = S.closed[id] || {}; if (v) S.closed[id][st] = now(); else delete S.closed[id][st]; }
-const exDone = e => stagesOf(e).every(st => isClosed(e.id, st));
+// Подход = длина занятия (ручка «Занятие»). Упражнение выполнено, когда набрано столько подходов, сколько выбрано в карточке
 const sesOf = (id, st) => S.ses.filter(s => s.ex === id && (st === undefined || s.st === st));
+const apMs = () => Math.max(1, S.set.work) * 60000;
+const planOf = id => Math.max(1, Math.min(5, (S.plan && S.plan[id]) || 2));
+const liveMs = id => { const t = S.tm; if (!t || t.ph === "idle") return 0; const ks = Object.keys(t.split || {}); if (!ks.includes(partKey())) ks.push(partKey()); return ks.filter(k => k.split("|")[0] === id).reduce((a, k) => a + partMs(k), 0); };
+const spentMs = (id, live = true) => sesOf(id).reduce((a, s) => a + s.ms, 0) + (live ? liveMs(id) : 0);
+const apDone = (id, live = true) => Math.min(planOf(id), Math.floor(spentMs(id, live) / apMs() + 1e-9));
+// доля текущего (ещё не набранного) подхода, 0…1
+const apFrac = id => apDone(id) >= planOf(id) ? 0 : (spentMs(id) % apMs()) / apMs();
+const isClosed = id => apDone(id) >= planOf(id);
+const exDone = e => isClosed(e.id);
+const hm = m => m >= 60 ? Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") : String(m);
+// Секундомер: пустой — контур; идёт — дуга заполняется; набран — залит золотом с галочкой
+function swSvg(f, done) {
+  const C = 53.41, a = f * 2 * Math.PI;
+  return `<svg class="swi${done ? " d" : f > 0 ? " p" : ""}" viewBox="0 0 24 26" aria-hidden="true"><rect class="b" x="9.5" y=".5" width="5" height="3" rx="1.2"/><line class="b2" x1="12" y1="3.5" x2="12" y2="6.5"/><circle class="w" cx="12" cy="15.5" r="8.5"/><circle class="o" cx="12" cy="15.5" r="8.5"/>`
+    + (done ? `<path class="k" d="M8 15.8l2.8 2.8L16.2 13"/>`
+      : (f > 0 ? `<circle class="a" cx="12" cy="15.5" r="8.5" stroke-dasharray="${(C * f).toFixed(2)} ${C}" transform="rotate(-90 12 15.5)"/>` : "")
+        + `<line class="h" x1="12" y1="15.5" x2="${(12 + 5.2 * Math.sin(a)).toFixed(2)}" y2="${(15.5 - 5.2 * Math.cos(a)).toFixed(2)}"/>`) + `</svg>`;
+}
+function apIcons(id) {
+  const p = planOf(id), d = apDone(id), f = apFrac(id);
+  let h = ""; for (let i = 0; i < p; i++) h += swSvg(i < d ? 1 : i === d ? f : 0, i < d);
+  return `<span class="sws" data-ap="${id}">${h}</span>`;
+}
+const apMinTxt = id => Math.floor(spentMs(id) / 60000) + " из " + planOf(id) * S.set.work;
+const apStatus = id => { const p = planOf(id), d = apDone(id); return d >= p ? "Выполнено" : spentMs(id) >= 60000 ? "Подход " + (d + 1) + " из " + p : "Не начато"; };
 const isBad = s => s.st === 3 ? s.e != null && s.e >= 2 : s.r === 2;
 const isRated = s => s.st === 3 ? s.e != null : s.r != null;
 const resText = s => s.st === 3 ? (s.e == null ? "без оценки" : s.e + " " + plural(s.e, ["ошибка","ошибки","ошибок"]) + " из 10")
   : ["чисто","1 ошибка","2+ ошибок"][s.r] || "без оценки";
 const resDot = s => !isRated(s) ? "rn" : s.st === 3 ? (s.e === 0 ? "r0" : s.e === 1 ? "r1" : "r2") : "r" + s.r;
 function pipCls(e, st) {
-  if (isClosed(e.id, st)) return "d";
+  if (isClosed(e.id)) return "d";
   if (S.cur.ex === e.id && S.cur.st === st) return "c";
   return sesOf(e.id, st).length ? "h" : "";
 }
@@ -641,12 +710,16 @@ function persist() { if (persisted) return; persisted = true; try { navigator.st
 var CAP = window.Capacitor, NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
 var LN = NATIVE ? CAP.Plugins.LocalNotifications : null;
 var alarmKey = "", chans = new Set(), askedPerm = false;
+const rawSnd = snd => SND[snd] ? (snd.startsWith("f_") ? snd : "s_" + snd) : "s_bell";
+// «Звук в беззвучном режиме»: звонит будильник приложения (поток будильника), уведомление — без звука
+const loudOn = () => S.set.sound && S.set.loud !== false && !!(CAP && CAP.Plugins && CAP.Plugins.VoxxTheme && CAP.Plugins.VoxxTheme.alarmSet);
 async function chan(snd) {
-  const id = (S.set.sound ? "snd_" + snd : "silent") + (S.set.vibe ? "_v" : "");
+  const snd1 = S.set.sound && !loudOn();
+  const id = (snd1 ? "snd_" + snd : "silent") + (S.set.vibe ? "_v" : "");
   if (!chans.has(id)) {
-    const name = S.set.sound ? "Сигнал: " + (SND[snd] || SOUNDS[0])[1] : "Без звука";
+    const name = snd1 ? "Сигнал: " + (SND[snd] || SOUNDS[0])[1] : "Без звука";
     await LN.createChannel({id, name, description:"Время занятия вышло", importance:5, visibility:1, vibration:S.set.vibe,
-      ...(S.set.sound ? {sound:(SND[snd] ? (snd.startsWith("f_") ? snd : "s_" + snd) : "s_bell") + ".mp3"} : {})});
+      ...(snd1 ? {sound:rawSnd(snd) + ".mp3"} : {})});
     chans.add(id);
   }
   return id;
@@ -655,12 +728,15 @@ function syncAlarm() {
   if (!LN || !S.tm) return;
   const t = S.tm, on = t.ph === "work" && !t.paused, at = on ? t.start + t.acc + t.dur : 0;
   const snd = S.set.sndWork;
-  const key = on ? [t.ph, at, snd, S.set.sound, S.set.vibe].join("|") : "";
+  const key = on ? [t.ph, at, snd, S.set.sound, S.set.loud, S.set.vibe].join("|") : "";
   if (key === alarmKey) return; alarmKey = key;
   (async () => {
     try {
+      const VT = CAP.Plugins.VoxxTheme;
+      if (VT && VT.alarmCancel) await VT.alarmCancel().catch(() => {});
       await LN.cancel({notifications:[{id:1}]});
       if (!on || at <= now()) return;
+      if (loudOn()) await VT.alarmSet({at, snd:rawSnd(snd)}).catch(() => {});
       if (!askedPerm) { askedPerm = true; const p = await LN.checkPermissions(); if (p.display !== "granted") await LN.requestPermissions(); }
       await LN.schedule({notifications:[{id:1, channelId:await chan(snd),
         title: "Время занятия вышло",
@@ -714,15 +790,33 @@ function finishWork() {
   let parts = Object.entries(t.split || {}).map(([k, ms]) => { const [id, st] = k.split("|"); return {ex:id, st:+st, ms}; });
   // случайные переключения (меньше 30 с) не записываем, если было что-то длиннее
   if (parts.some(p => p.ms >= 30000)) parts = parts.filter(p => p.ms >= 30000);
-  S.pend = {parts, end, late:t.ph === "over" && now() - end > 90000, plan:t.plan || t.dur};
-  Object.assign(t, {ph:"idle", paused:0, mark:0}); save(); wake(false);
-  renderSes(); openReport();
+  const plan = t.plan || t.dur, t0 = t.start;
+  Object.assign(t, {ph:"idle", paused:0, mark:0}); wake(false);
+  // Запись в журнал: минуты по упражнениям + итоги тренажёра за это занятие
+  const total = parts.reduce((a, x) => a + x.ms, 0), full = total >= .8 * plan, g = now(), got = [];
+  parts.forEach((x, i) => {
+    const e = ex(x.ex), b = apDone(x.ex, false), wasDone = exDone(e);
+    const tr = (S.trn || []).filter(r => r.n && r.sx === x.ex && r.ts >= t0 - 1000 && r.ts <= end + 1000);
+    const n = tr.reduce((a, r) => a + r.n, 0), ok = tr.reduce((a, r) => a + r.ok, 0);
+    if (wasDone) S.rev[e.id] = (S.rev[e.id] || 0) + 1;
+    S.ses.push(Object.assign({id:g + i, g, ts:end, ex:x.ex, st:x.st, ms:Math.round(x.ms), full, r:null, e:null}, n ? {n, ok} : {}));
+    const a = apDone(x.ex, false); if (a > b && !wasDone) got.push({id:x.ex, a, p:planOf(x.ex)});
+  });
+  if (isClosed(S.cur.ex)) advanceCur();
+  save(); renderSes();
+  const last = got.slice(-1)[0];
+  if (last) { toast(last.a >= last.p ? "Упражнение " + last.id + " выполнено · " + last.p + " " + plural(last.p, ["подход","подхода","подходов"]) : "Подход " + last.a + " из " + last.p + " · " + last.id); }
+  else toast(total ? "Занятие сохранено · " + mins(total) + " мин" : "Занятие завершено");
 }
-// Отметить текущий этап пройденным и перейти к следующему (снять отметку — нажать на этап)
-function stageDone() {
-  const id = S.cur.ex, st = S.cur.st, was = isClosed(id, st);
-  flush(); setClosed(id, st, !was); save(); renderSes();
-  toast(was ? "Отметка снята · " + id : "Упражнение " + id + " пройдено. Нажмите ✓ ещё раз, чтобы снять отметку");
+// «Звонок»: секундомер набранного подхода покачивается как будильник, расходится волна, затем заливка и галочка
+function apCelebrate(id, n) {
+  apAnimTo = now() + 1500;
+  const els = [...document.querySelectorAll(`.sws[data-ap="${id}"] .swi:nth-child(${n})`)];
+  const lv = $("#apLive"); if (lv && S.cur.ex === id) { lv._k = ""; lv.innerHTML = swSvg(1, false).replace('class="swi p"', 'class="swi"'); els.push(lv.firstChild); }
+  els.forEach(el => {
+    el.classList.remove("d", "p"); el.classList.add("ring");
+    setTimeout(() => { const box = document.createElement("span"); box.innerHTML = swSvg(1, true); const nw = box.firstChild; nw.classList.add("pop"); if (el.isConnected) el.replaceWith(nw); }, 900);
+  });
 }
 function tick() {
   const t = T();
@@ -824,7 +918,26 @@ function updDial() {
     }
   }
   const pt = $("#parts"); if (pt) pt.textContent = partsText();
+  apLive();
   const pl = $("#bPlus"); if (pl) pl.hidden = !(ph === "over" || rem <= 5 * 60000);
+}
+// Секундомер текущего подхода на экране занятия; подход набран — «Звонок»
+let apSeen = {}, apAnimTo = 0;
+function apLive() {
+  const t = T(), id = S.cur.ex;
+  if (t.ph === "idle") { apSeen = {}; return; }
+  const n = apDone(id), p = planOf(id);
+  if (apSeen.id === id && n > apSeen.n) apRing(id, n, p);
+  apSeen = {id, n};
+  const el = $("#apLive"), tx = $("#apTxt");
+  if (tx) { const x = (n >= p ? "выполнено · " : "подход " + (n + 1) + " из " + p + " · ") + apMinTxt(id) + " мин"; if (tx.textContent !== x) tx.textContent = x; }
+  if (el && now() > apAnimTo) { const f = n >= p ? 1 : apFrac(id), k = n >= p ? "d" : (f * 240 | 0) + ""; if (el._k !== k) { el._k = k; el.innerHTML = swSvg(n >= p ? 1 : f, n >= p); } }
+}
+function apRing(id, n, p) {
+  apCelebrate(id, n);
+  // время вышло — сигнал уже звучит; подход набран посреди занятия — короткий звонок
+  if (T().ph === "work") { if (NATIVE) { const VT = CAP.Plugins.VoxxTheme; if (S.set.sound && VT && VT.alarmPlay) VT.alarmPlay({snd:rawSnd(S.set.sndWork)}).catch(() => {}); buzz([80, 60, 80]); } else ring("work"); }
+  toast(n >= p ? "Упражнение " + id + " выполнено · " + p + " " + plural(p, ["подход","подхода","подходов"]) : "Подход " + n + " из " + p + " набран · " + id);
 }
 const PLAY = `<svg width="13" height="15" viewBox="0 0 14 16"><path d="M2 1.5v13L13 8z"/></svg>`;
 const PAUSE = `<svg width="13" height="15" viewBox="0 0 14 16"><rect x="1" y="1" width="4" height="14" rx="1"/><rect x="9" y="1" width="4" height="14" rx="1"/></svg>`;
@@ -846,7 +959,7 @@ function renderSes() {
   if (ph === "idle") {
     const d = new Date(), wk = weekData(), tot = wk.reduce((m, x) => m + x.min, 0), prev = weekSum(7);
     const tr = !prev ? "" : tot > prev ? "↑ " + Math.round((tot - prev) / prev * 100) + "% к прошлой неделе" : tot < prev ? "↓ " + Math.round((prev - tot) / prev * 100) + "% к прошлой неделе" : "как на прошлой неделе";
-    const last = sesOf(e.id).slice(-1)[0], doneE = exDone(e);
+    const last = sesOf(e.id).slice(-1)[0];
     rp = repeatList().find(r => r.e.id !== e.id) || null;
     const items = [];
     if (rp) items.push(["var(--co)", "Повторить " + rp.e.id + " " + short(rp.e), rp.sub, "liRep"]);
@@ -860,11 +973,11 @@ function renderSes() {
     <div class="graph">${graphSvg(wk)}</div>
     <div class="gdays">${wk.map((x, i) => `<span class="${i === 6 ? "td" : ""}">${["вс","пн","вт","ср","чт","пт","сб"][new Date(x.ts).getDay()]}</span>`).join("")}</div>
     <button class="exc" id="exBtn"><span class="cap0">Уровень ${e.lv} · ${esc(e.lvName)}</span><span class="nn">${esc(e.id + " " + short(e))}</span>
-      <p>${doneE ? "Пройдено ✓" : sesOf(e.id).length ? "В работе" : "Не пройдено"}${last ? " · последнее: " + new Date(last.ts).toLocaleDateString("ru-RU", {day:"numeric", month:"short"}) + " · " + mins(last.ms) + " мин · " + esc(resText(last)) : ""}</p></button>
+      <p>${apIcons(e.id)} &nbsp;${apStatus(e.id)} · ${apMinTxt(e.id)} мин${last ? " · последнее " + new Date(last.ts).toLocaleDateString("ru-RU", {day:"numeric", month:"short"}) : ""}</p></button>
     <div class="act"><button class="sq" id="bNotes" aria-label="Ноты" ${hasNotes(e.id) ? "" : "disabled"}><svg class="ic"><use href="#i-note"/></svg></button><button class="sq" id="bTrn" aria-label="Тренажёр"><svg class="ic"><use href="#i-mic"/></svg></button><button class="go" id="bMain">${PLAY}Начать занятие</button></div>
     ${items.length ? `<hr class="hr">` + items.map((x, i) => li(i + 1, ...x)).join("") : ""}`;
   } else {
-    const over = ph === "over", cl = isClosed(e.id, S.cur.st);
+    const over = ph === "over";
     const label = over ? "Время вышло" : t.paused ? "Пауза" : "● Идёт занятие";
     const added = Math.round((t.dur - (t.plan || t.dur)) / 60000);
     const ticks = Array.from({length:60}, (_, i) => { const a = i * 6 * Math.PI / 180, r1 = 140, r2 = i % 5 ? 131 : 125;
@@ -877,10 +990,10 @@ function renderSes() {
       <div class="face"><div class="cap0">${over ? "время вышло" : t.paused ? "на паузе" : "осталось"}</div><div class="t" id="tt"></div>
       <button class="plus1" id="bPlus" hidden aria-label="Добавить минуту">+1 мин${added > 0 ? `<small>+${added}</small>` : ""}</button></div></div>
     <div class="act ctl">
-      <button class="sq ${cl ? "on" : ""}" id="bStage" aria-label="Упражнение пройдено"><svg class="ic"><use href="#i-check"/></svg></button>
+      <div class="sq apq" id="apLive" aria-hidden="true"></div>
       ${main}
       <button class="sq" id="bFinish" aria-label="Завершить занятие" ${over ? "disabled" : ""}><svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" rx="2" fill="currentColor"/></svg></button></div>
-    <div class="hint2">✓ — упражнение пройдено (ещё раз — снять) · ■ — завершить</div>
+    <div class="hint2" id="apTxt"></div>
     <hr class="hr">
     ${li(1, "var(--acc)", "Время", "", "")}
     ${li(2, "var(--aq)", "Сигнал в конце", (SND[S.set.sndWork] || SOUNDS[0])[1], "")}
@@ -896,8 +1009,7 @@ function renderSes() {
   on("#bTrn", () => { go("trn"); if (typeof trOpen === "function") trOpen({k: "cur"}); });
   on("#bMain", () => { const ph = T().ph; if (ph === "idle") startWork(); else if (ph === "over") finishWork(); else togglePause(); });
   on("#bPlus", addMinute);
-  on("#bStage", stageDone);
-  on("#bFinish", () => { if (confirm("Завершить занятие и отметить итог?")) finishWork(); });
+  on("#bFinish", () => { if (confirm("Завершить занятие?")) finishWork(); });
   on("#bNext", () => { switchTo(np[0], np[1]); renderSes(); });
 }
 
@@ -956,93 +1068,25 @@ function closeSheet() { $("#ov").hidden = true; const f = onClose; onClose = nul
   sh.addEventListener("touchend", end); sh.addEventListener("touchcancel", end);
 })();
 
-/* Итог занятия: по каждому этапу — минуты, результат и отметка «пройден» */
-function openReport() {
-  const p = S.pend; if (!p) return;
-  const parts = p.parts || [], total = parts.reduce((a, x) => a + x.ms, 0), full = total >= 0.8 * p.plan;
-  const st = parts.map(x => ({r:null, e:null, chk:isClosed(x.ex, x.st)}));
-  const block = (x, i) => {
-    const e = ex(x.ex), test = x.st === 3;
-    return `<div class="part">
-      <div class="lbl" style="margin-top:14px">${esc(e.id + " " + e.name.split(" — ")[0])} · ${mins(x.ms)} мин</div>
-      ${test ? `<div class="res err">${Array.from({length:11}, (_, k) => `<button data-i="${i}" data-e="${k}">${k}</button>`).join("")}</div>
-                <div class="info" data-ti="${i}">Ошибок из 10. Тест закрывается сам, если ошибок не больше одной.</div>`
-        : `<div class="res"><button data-i="${i}" data-r="0">Чисто<small>без ошибок</small></button><button data-i="${i}" data-r="1">1 ошибка<small>почти</small></button><button data-i="${i}" data-r="2">2+<small>повторить</small></button></div>
-           <button class="chk" data-c="${i}"><span class="box"><svg width="13" height="11" viewBox="0 0 13 11"><path d="M1 5.5l3.5 3.5L12 1.5" stroke="currentColor" stroke-width="2" fill="none"/></svg></span>
-           <span><b>Упражнение пройдено</b><p>Отметьте, когда получается уверенно.</p></span></button>`}</div>`;
-  };
-  const html = `
-    <div class="ttl" style="font-size:30px">Что <em>сделано</em>?</div>
-    <div class="sub">Занятие · ${mins(total)} мин${parts.length > 1 ? " · " + parts.length + " " + plural(parts.length, ["этап","этапа","этапов"]) : ""}</div>
-    ${p.late ? `<div class="warn">Время вышло в ${hhmm(p.end)}.</div>` : ""}
-    ${!full ? `<div class="warn">Меньше 80% от ${Math.round(p.plan / 60000)} мин — минуты сохранятся, но день не войдёт в серию.</div>` : ""}
-    ${parts.map(block).join("") || `<div class="empty">Время не набралось.</div>`}
-    <div class="lbl">Заметка</div>
-    <input class="note" id="note" maxlength="200" placeholder="например: ч4↓ путаю с 3б" autocomplete="off">
-    <button class="sbtn" id="sv1">Сохранить</button>
-    <button class="skip" id="sv0">Не засчитывать занятие</button>`;
-  openSheet(html, sh => {
-    const sync = () => {
-      sh.querySelectorAll("[data-r]").forEach(b => b.classList.toggle("on", +b.dataset.r === st[+b.dataset.i].r));
-      sh.querySelectorAll("[data-e]").forEach(b => b.classList.toggle("on", +b.dataset.e === st[+b.dataset.i].e));
-      sh.querySelectorAll("[data-c]").forEach(b => b.classList.toggle("on", st[+b.dataset.c].chk));
-      sh.querySelectorAll("[data-ti]").forEach(d => { const x = st[+d.dataset.ti];
-        d.textContent = x.e == null ? "Ошибок из 10. Тест закрывается сам, если ошибок не больше одной."
-          : x.e <= 1 ? "Не больше одной ошибки — тест зачтён, этап закроется." : "Больше одной ошибки — тест не зачтён, повторите позже."; });
-    };
-    sh.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { st[+b.dataset.i].r = +b.dataset.r; sync(); });
-    sh.querySelectorAll("[data-e]").forEach(b => b.onclick = () => { st[+b.dataset.i].e = +b.dataset.e; sync(); });
-    sh.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { const x = st[+b.dataset.c]; x.chk = !x.chk; sync(); });
-    sh.querySelector("#sv1").onclick = () => saveReport(st);
-    sh.querySelector("#sv0").onclick = () => { if (confirm("Не записывать это занятие?")) { S.pend = null; save(); closeSheet(); renderSes(); } };
-    sync();
-  }, false);
-}
-function saveReport(st) {
-  const p = S.pend; if (!p) return;
-  const before = fullToday(), total = p.parts.reduce((a, x) => a + x.ms, 0), full = total >= 0.8 * p.plan, g = now(), note = $("#note").value.trim().slice(0, 200);
-  let closed = [];
-  p.parts.forEach((x, i) => {
-    const e = ex(x.ex), test = x.st === 3, r = st[i];
-    if (exDone(e)) S.rev[e.id] = (S.rev[e.id] || 0) + 1;
-    S.ses.push({id:g + i, g, ts:p.end, ex:x.ex, st:x.st, ms:Math.round(x.ms), full, r:test ? null : r.r, e:test ? r.e : null, note});
-    const close = test ? r.e != null && r.e <= 1 : r.chk;
-    if (close && !isClosed(x.ex, x.st)) { setClosed(x.ex, x.st, true); closed.push(stName(x.st)); }
-    if (!test && !r.chk && isClosed(x.ex, x.st)) setClosed(x.ex, x.st, false);  // сняли отметку в итоге
-  });
-  if (isClosed(S.cur.ex, S.cur.st)) advanceCur();
-  S.pend = null; save(); closeSheet(); renderSes();
-  toast(before < 1 && fullToday() >= 1 ? "Занятие засчитано. Голос — это навык." : closed.length ? "Пройдено: " + closed.join(", ") : "Занятие сохранено");
-}
-
-/* Карточка упражнения */
+/* Карточка упражнения: подходы (сколько нужно — выбор 1–5), минуты, последние занятия */
 function openExercise(id) {
   const e = ex(id);
   const draw = () => {
-    const all = sesOf(id), minsAll = Math.round(all.reduce((a, s) => a + s.ms, 0) / 60000);
-    const rows = stagesOf(e).map(st => {
-      const ss = sesOf(id, st), c = isClosed(id, st);
-      const info = c ? "закрыт " + new Date(S.closed[id][st]).toLocaleDateString("ru-RU", {day:"numeric", month:"long"})
-        : ss.length ? mins(ss.reduce((a, x) => a + x.ms, 0)) + " мин · не закрыт" : "не начат";
-      return `<div class="srow"><div><b>${st === 3 ? "Тест" : "Упражнение"}</b><p>${esc(info)}</p></div><button class="tag ${c ? "on" : ""}" data-t="${st}">${c ? "Открыть" : "Закрыть"}</button></div>`;
-    }).join("");
-    const last = all.slice(-5).reverse().map(s => `<div class="log"><span class="tm">${new Date(s.ts).toLocaleDateString("ru-RU", {day:"2-digit", month:"2-digit"})}</span><div><b><i class="${resDot(s)}"></i>${esc(resText(s))}</b><p>${mins(s.ms)} мин${s.note ? " · «" + esc(s.note) + "»" : ""}</p></div></div>`).join("");
+    const all = sesOf(id), minsAll = Math.round(spentMs(id) / 60000), p = planOf(id);
+    const last = all.slice(-5).reverse().map(s => `<div class="log"><span class="tm">${new Date(s.ts).toLocaleDateString("ru-RU", {day:"2-digit", month:"2-digit"})}</span><div><b>${mins(s.ms)} мин</b><p>${s.n ? "тренажёр " + s.n + " " + plural(s.n, ["задание","задания","заданий"]) + ", " + Math.round(s.ok / s.n * 100) + "%" : "без тренажёра"}${s.note ? " · «" + esc(s.note) + "»" : ""}</p></div></div>`).join("");
     openSheet(`
       <div class="k">Уровень ${e.lv} · ${esc(e.lvName)}</div>
       <div class="ttl" style="font-size:28px;margin-top:6px">${esc(e.id + " " + e.name)}</div>
       <div class="sub">${minsAll} мин всего</div>
-      <div class="lbl">Статус</div>${rows}
+      <div class="lbl">Подходы</div>
+      <div class="apbig">${apIcons(id)}<div><b>${apStatus(id)}</b><p>${apMinTxt(id)} мин · подход — ${S.set.work} мин</p></div></div>
+      <div class="num"><span>Сколько подходов</span><div class="row2" style="margin:0">${[1, 2, 3, 4, 5].map(n => `<button class="tag ${p === n ? "on" : ""}" data-pl="${n}">${n}</button>`).join("")}</div></div>
       ${last ? `<div class="lbl">Последние занятия</div>${last}` : ""}
       <button class="sbtn" id="go">Заниматься этим</button>
       ${hasNotes(id) ? `<button class="sbtn2" id="nt"><svg class="ic" style="margin-right:8px"><use href="#i-note"/></svg>Ноты</button>` : ""}`, sh => {
       const nt = sh.querySelector("#nt"); if (nt) nt.onclick = () => openNotes(id);
-      sh.querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
-        const st = +b.dataset.t; setClosed(id, st, !isClosed(id, st)); save(); draw();
-      });
-      sh.querySelector("#go").onclick = () => {
-        const st = stagesOf(e).find(st => !isClosed(id, st));
-        switchTo(id, st === undefined ? stagesOf(e).slice(-1)[0] : st); closeSheet(); go("ses");
-      };
+      sh.querySelectorAll("[data-pl]").forEach(b => b.onclick = () => { S.plan[id] = +b.dataset.pl; save(); const y = sh.scrollTop; draw(); $("#ov .sheet").scrollTop = y; });
+      sh.querySelector("#go").onclick = () => { switchTo(id, stagesOf(e)[0]); closeSheet(); go("ses"); };
     });
   };
   onClose = () => render();
@@ -1052,40 +1096,82 @@ function openExercise(id) {
 /* ---------- Экран «Программа» ---------- */
 let openLv = null;
 function renderProg() {
-  const v = $("#v-prog"), closedN = PAIRS.filter(([id, st]) => isClosed(id, st)).length;
+  const v = $("#v-prog"), closedN = EX.filter(exDone).length;
   if (openLv == null) openLv = ex(S.cur.ex).lv;
   const lv = LEVELS.map(([n, name]) => {
-    const list = EX.filter(e => e.lv === n), pairs = PAIRS.filter(([id]) => ex(id).lv === n);
-    const c = pairs.filter(([id, st]) => isClosed(id, st)).length, open = openLv === n;
+    const list = EX.filter(e => e.lv === n), open = openLv === n;
+    const c = list.filter(exDone).length, need = list.reduce((a, e) => a + planOf(e.id) * S.set.work, 0);
+    const got = list.reduce((a, e) => a + Math.min(planOf(e.id) * S.set.work, Math.floor(spentMs(e.id) / 60000)), 0);
     const rows = open ? list.map(e => `
       <button class="exr ${S.cur.ex === e.id ? "cur" : ""}" data-ex="${e.id}"><span class="n">${e.id}</span><span class="nm">${esc(e.name)}</span>
-      <span class="pips"><i class="pip ${pipCls(e, stagesOf(e)[0])}"></i></span></button>`).join("") : "";
-    return `<div class="lv"><button class="lv-h" data-lv="${n}"><b><small>${String(n).padStart(2, "0")}</small>${esc(name)}</b><span>${c} / ${pairs.length}</span></button>
-      <div class="bar"><i style="width:${Math.round(c / pairs.length * 100)}%"></i></div>${rows}</div>`;
+      <span class="apr">${apIcons(e.id)}<small>${apMinTxt(e.id)}</small></span></button>`).join("") : "";
+    return `<div class="lv"><button class="lv-h" data-lv="${n}"><b><small>${String(n).padStart(2, "0")}</small>${esc(name)}</b><span>${c} / ${list.length} · ${hm(got)} из ${hm(need)}</span></button>
+      <div class="bar"><i style="width:${Math.round(got / need * 100)}%"></i></div>${rows}</div>`;
   }).join("");
   v.innerHTML = `<div class="ttl">Программа</div>
-    <div class="tot"><span class="v">${closedN}</span><span class="sub" style="margin:0">из ${PAIRS.length} упражнений пройдено</span></div>
-    <div class="bar"><i style="width:${(closedN / PAIRS.length * 100).toFixed(1)}%"></i></div>
-    <div class="legend"><span><i class="pip d"></i>пройдено</span><span><i class="pip h"></i>в работе</span><span><i class="pip c"></i>сейчас</span><span><i class="pip"></i>не начат</span></div>
+    <div class="tot"><span class="v">${closedN}</span><span class="sub" style="margin:0">из ${EX.length} упражнений выполнено</span></div>
+    <div class="bar"><i style="width:${(closedN / EX.length * 100).toFixed(1)}%"></i></div>
+    <div class="legend"><span>${swSvg(1, true)}подход набран</span><span>${swSvg(.4, false)}идёт</span><span>${swSvg(0, false)}впереди</span><span>подход — ${S.set.work} мин</span></div>
     <div>${lv}</div>`;
   v.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { openLv = openLv === +b.dataset.lv ? 0 : +b.dataset.lv; renderProg(); });
   v.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => openExercise(b.dataset.ex));
 }
 
 /* ---------- Экран «Журнал» ---------- */
+function apEvents() {
+  const by = {}, out = [], A = apMs();
+  for (const x of S.ses.slice().sort((a, b) => a.ts - b.ts)) { const c0 = by[x.ex] || 0, c1 = c0 + x.ms; by[x.ex] = c1; for (let k = Math.floor(c0 / A + 1e-9) + 1; k <= Math.floor(c1 / A + 1e-9); k++) out.push({ts:x.ts, ex:x.ex}); }
+  return out;
+}
+let chR = "w";
+const CHC = ["var(--acc)", "var(--aq)", "var(--co)", "var(--sg)", "var(--mut)"];
+const exCol = id => CHC[(EXI[id] || 0) % 4];  // у упражнения всегда один цвет (соседние — разные)
+// «Время по дням»: столбики по дням (за год — по месяцам), цвет — упражнение
+function chartHtml() {
+  const t0 = startOfDay(now()), N = {w:7, w2:14, m:30, y:12}[chR], yr = chR === "y";
+  const cols = [];
+  for (let i = N - 1; i >= 0; i--) {
+    if (yr) { const d = new Date(t0); const a = new Date(d.getFullYear(), d.getMonth() - i, 1).getTime(), b = new Date(d.getFullYear(), d.getMonth() - i + 1, 1).getTime(); cols.push({a, b, l:["я","ф","м","а","м","и","и","а","с","о","н","д"][new Date(a).getMonth()]}); }
+    else { const a = startOfDay(t0 - i * DAY + DAY / 2); cols.push({a, b:a + DAY, l:N <= 7 ? ["вс","пн","вт","ср","чт","пт","сб"][new Date(a).getDay()] : (N - 1 - i) % (N > 14 ? 5 : 2) === (N > 14 ? 4 : 1) || i === 0 ? String(new Date(a).getDate()) : ""}); }
+  }
+  const list = S.ses.filter(s => s.ts >= cols[0].a), tot = {};
+  for (const s of list) tot[s.ex] = (tot[s.ex] || 0) + s.ms;
+  const top = Object.keys(tot).sort((a, b) => tot[b] - tot[a]), col = exCol;
+  cols.forEach(c => { c.p = {}; for (const s of list) if (s.ts >= c.a && s.ts < c.b) c.p[s.ex] = (c.p[s.ex] || 0) + s.ms; c.m = Object.values(c.p).reduce((a, x) => a + x, 0) / 60000; });
+  const mx = Math.max(...cols.map(c => c.m)), act = cols.filter(c => c.m > 0), avg = act.length ? act.reduce((a, c) => a + c.m, 0) / act.length : 0, top2 = Math.max(mx, 1);
+  const f = m => yr ? hm(Math.round(m)) : Math.round(m) + " мин";
+  const bars = cols.map((c, i) => `<div class="cb ${i === N - 1 ? "t" : ""}">${top.filter(k => c.p[k]).map(k => `<i style="height:${(c.p[k] / 60000 / top2 * 100).toFixed(1)}%;background:${col(k)}"></i>`).join("")}</div>`).join("");
+  return `<div class="lbl" style="margin-top:22px">Время по дням</div>
+    <div class="seg">${[["w","Неделя"],["w2","2 недели"],["m","Месяц"],["y","Год"]].map(([k, l]) => `<button class="tag ${chR === k ? "on" : ""}" data-chr="${k}">${l}</button>`).join("")}</div>
+    <div class="chh"><span>макс ${f(mx)}</span><span>в среднем ${f(avg)}${yr ? " в месяц" : " в день"}</span></div>
+    <div class="chart">${bars}${avg ? `<i class="avg" style="bottom:${(avg / top2 * 100).toFixed(1)}%"></i>` : ""}</div>
+    <div class="chx">${cols.map(c => `<span>${c.l}</span>`).join("")}</div>
+    ${top.length ? `<div class="cleg">${top.slice(0, 6).map(id => `<span><i style="background:${col(id)}"></i>${esc(id + " " + short(ex(id)))}</span>`).join("")}</div>` : ""}`;
+}
+// «2 недели»: минуты по упражнениям; «Тренажёр»: процент верных по упражнениям
+function twoWeeksHtml() {
+  const a = startOfDay(now()) - 13 * DAY, tot = {};
+  for (const s of S.ses) if (s.ts >= a) tot[s.ex] = (tot[s.ex] || 0) + s.ms;
+  const ids = Object.keys(tot).sort((x, y) => tot[y] - tot[x]), mx = Math.max(1, ...Object.values(tot));
+  const rows = ids.map((id, i) => `<button class="exm" data-exm="${id}"><span class="nm">${esc(id + " " + short(ex(id)))}</span><span class="bw"><i style="width:${(tot[id] / mx * 100).toFixed(1)}%;background:${exCol(id)}"></i></span><span class="vv">${Math.round(tot[id] / 60000)} мин</span></button>`).join("");
+  const tr = {};
+  for (const r of S.trn || []) if (r.ts >= a && r.n && r.sx) { const x = tr[r.sx] = tr[r.sx] || {n:0, ok:0}; x.n += r.n; x.ok += r.ok; }
+  const trows = Object.keys(tr).sort((x, y) => tr[y].n - tr[x].n).map(id => { const pc = Math.round(tr[id].ok / tr[id].n * 100), bad = pc < 80;
+    return `<button class="exm" data-exm="${id}"><span class="nm">${esc(id + " " + short(ex(id)))}</span><span class="bw"><i style="width:${pc}%;background:${bad ? "var(--co)" : "var(--sg)"}"></i></span><span class="vv">${pc}%</span>${bad ? `<span class="tag co">Повторить</span>` : ""}</button>`; }).join("");
+  return `<div class="lbl" style="margin-top:22px">2 недели</div>${rows || `<div class="empty">Пока нет занятий.</div>`}
+    ${trows ? `<div class="lbl" style="margin-top:22px">Тренажёр</div>${trows}` : ""}`;
+}
+const trRuns = id => (S.trn || []).filter(r => r.sx === id && r.n >= 5);
+const trPct = (id, k = 2) => { const l = trRuns(id).slice(-k); if (!l.length) return null; return Math.round(l.reduce((a, r) => a + r.ok, 0) / l.reduce((a, r) => a + r.n, 0) * 100); };
 function repeatList() {
   const out = [];
   for (const e of EX) {
-    const rated = sesOf(e.id).filter(isRated).slice(-3);
-    if (rated.length >= 2 && rated.filter(isBad).length >= 2) {
-      const bad = rated.filter(isBad).slice(-1)[0];
-      out.push({e, st:bad.st, sub:rated.filter(isBad).length + " из " + rated.length + " последних — 2+ ошибок", tag:"ошибки"});
-      continue;
-    }
+    const l = trRuns(e.id).slice(-2), pc = trPct(e.id);
+    if (l.length >= 2 && pc < 80) { out.push({e, st:stagesOf(e)[0], sub:"тренажёр: " + pc + "% в двух последних", tag:pc + "%"}); continue; }
     if (exDone(e)) {
-      const lastS = Math.max(0, ...sesOf(e.id).map(s => s.ts), ...Object.values(S.closed[e.id] || {}));
+      const lastS = Math.max(0, ...sesOf(e.id).map(s => s.ts));
       const days = Math.floor((now() - lastS) / DAY), need = [7, 14, 30][Math.min(S.rev[e.id] || 0, 2)];
-      if (days >= need) out.push({e, st:stagesOf(e)[0], sub:"пройдено, не повторяли " + days + " " + plural(days, ["день","дня","дней"]), tag:days + " " + plural(days, ["день","дня","дней"])});
+      if (days >= need) out.push({e, st:stagesOf(e)[0], sub:"выполнено, не повторяли " + days + " " + plural(days, ["день","дня","дней"]), tag:days + " " + plural(days, ["день","дня","дней"])});
     }
   }
   return out.slice(0, 6);
@@ -1096,7 +1182,7 @@ function renderLog() {
   const v = $("#v-log"), today = todaySes(), sk = streak(), t0 = startOfDay(now());
   if (selDay == null) selDay = t0;
   if (calM == null) { const d = new Date(t0); calM = new Date(d.getFullYear(), d.getMonth(), 1).getTime(); }
-  const month = S.ses.filter(s => s.ts >= now() - 30 * DAY).reduce((a, s) => a + s.ms, 0) / 3600000;
+  const wk0 = startOfDay(now()) - 6 * DAY, week = S.ses.filter(s => s.ts >= wk0).reduce((a, s) => a + s.ms, 0) / 3600000, apWk = apEvents().filter(x => x.ts >= wk0).length;
   const byDay = {};
   for (const s of S.ses) (byDay[dkey(s.ts)] = byDay[dkey(s.ts)] || []).push(s);
   // Календарь месяца, неделя с понедельника
@@ -1117,8 +1203,9 @@ function renderLog() {
   const selMs = sel.reduce((a, s) => a + s.ms, 0), selFull = fullN(sel);
   const diff = Math.round((t0 - selDay) / DAY);
   const selTitle = (diff === 0 ? "Сегодня, " : diff === 1 ? "Вчера, " : "") + new Date(selDay).toLocaleDateString("ru-RU", diff > 1 || diff < 0 ? {day:"numeric", month:"long", weekday:"long"} : {day:"numeric", month:"long"});
-  const log = sel.map(s => `<button class="log" data-id="${s.id}"><span class="tm">${hhmm(s.ts)}</span><div><b><i class="${resDot(s)}"></i>${esc(s.ex + " " + ex(s.ex).name.split(" — ")[0] + (s.st === 3 ? " · тест" : ""))}</b>
-      <p>${mins(s.ms)} мин · ${esc(resText(s))}${s.full ? "" : " · неполный"}${s.note ? " · «" + esc(s.note) + "»" : ""}</p></div></button>`).join("");
+  const apN = s => { const before = S.ses.filter(x => x.ex === s.ex && x.ts <= s.ts).reduce((a, x) => a + x.ms, 0); return Math.min(planOf(s.ex), Math.max(1, Math.ceil(before / apMs() - 1e-9))); };
+  const log = sel.map(s => `<button class="log" data-id="${s.id}"><span class="tm">${hhmm(s.ts)}</span><div><b><i class="${s.n ? (s.ok / s.n >= .8 ? "r0" : s.ok / s.n >= .6 ? "r1" : "r2") : "rn"}"></i>${esc(s.ex + " " + ex(s.ex).name.split(" — ")[0])}</b>
+      <p>${mins(s.ms)} мин · подход ${apN(s)} из ${planOf(s.ex)}${s.n ? " · тренажёр " + s.n + " " + plural(s.n, ["задание","задания","заданий"]) + ", " + Math.round(s.ok / s.n * 100) + "%" : ""}${s.note ? " · «" + esc(s.note) + "»" : ""}</p></div></button>`).join("");
   const reps = repeatList().map((r, i) => `<button class="rep" data-rep="${i}"><div>${esc(r.e.id + " " + r.e.name)}<small>${esc(r.sub)}</small></div><span class="tag">${esc(r.tag)}</span></button>`).join("");
   const needBackup = S.ses.length >= 3 && now() - (S.backup || S.created) > 7 * DAY;
   const hrs = x => x.toFixed(1).replace(".", ",").replace(",0", "");
@@ -1126,9 +1213,11 @@ function renderLog() {
     ${needBackup ? `<div class="banner"><span>Неделя без резервной копии</span><button class="tag on" id="bkNow">Сохранить</button></div>` : ""}
     <div class="stats">
       <div class="st"><div class="v">${Math.round(today.reduce((a, s) => a + s.ms, 0) / 60000)}</div><div class="k">мин сегодня</div></div>
-      <div class="st"><div class="v">${sk}</div><div class="k">${plural(sk, ["день","дня","дней"])} подряд</div></div>
-      <div class="st"><div class="v">${hrs(month)}</div><div class="k">часов за 30 дней</div></div>
+      <div class="st"><div class="v">${hrs(week)}</div><div class="k">часов за неделю</div></div>
+      <div class="st"><div class="v">${apWk}</div><div class="k">${plural(apWk, ["подход","подхода","подходов"])} за неделю</div></div>
     </div>
+    ${chartHtml()}
+    ${twoWeeksHtml()}
     <div class="calh"><button class="icb cnav" id="cPrev" aria-label="Предыдущий месяц"><svg class="ic" style="transform:scaleX(-1)"><use href="#i-chev"/></svg></button>
       <div><div class="cm">${MONTHS[M]} ${Y}</div><div class="sub" style="margin:2px 0 0;text-align:center">${mDays} ${plural(mDays, ["день","дня","дней"])} занятий · ${hrs(mMs / 3600000)} ч</div></div>
       <button class="icb cnav" id="cNext" aria-label="Следующий месяц"><svg class="ic"><use href="#i-chev"/></svg></button></div>
@@ -1141,6 +1230,8 @@ function renderLog() {
     <div class="lbl" style="margin-top:22px">Повторить</div>
     ${reps || `<div class="empty">Пока нечего — всё идёт чисто.</div>`}`;
   const bk = $("#bkNow"); if (bk) bk.onclick = exportData;
+  v.querySelectorAll("[data-chr]").forEach(b => b.onclick = () => { chR = b.dataset.chr; renderLog(); });
+  v.querySelectorAll("[data-exm]").forEach(b => b.onclick = () => openExercise(b.dataset.exm));
   $("#cPrev").onclick = () => { calM = new Date(Y, M - 1, 1).getTime(); renderLog(); };
   $("#cNext").onclick = () => { calM = new Date(Y, M + 1, 1).getTime(); renderLog(); };
   v.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { selDay = +b.dataset.day; renderLog(); });
@@ -1171,6 +1262,7 @@ function openSettings() {
       <div class="lbl">Оформление</div><div class="row2" style="padding-bottom:12px;border-bottom:1px solid var(--line)">${[["auto", "как в телефоне"], ["light", "светлое"], ["dark", "тёмное"]].map(([v, l]) => `<button class="tag ${(st.theme || "auto") === v ? "on" : ""}" data-theme="${v}">${l}</button>`).join("")}</div>
       <div class="lbl">Звук</div>
       ${sw("sound", "Звуковой сигнал")}
+      ${NATIVE ? sw("loud", "Звук в беззвучном режиме") : ""}
       <button class="num pick" data-pick="sndWork"><span>Время вышло</span><span class="pv">${esc(SND[st.sndWork][1])} ›</span></button>
       <div class="num"><span>Громкость</span><div class="row2" style="margin:0">${[[.35, "тихо"], [.7, "средне"], [1, "громко"]].map(([v, l]) => `<button class="tag ${st.vol === v ? "on" : ""}" data-vol="${v}">${l}</button>`).join("")}</div></div>
       ${sw("vibe", "Вибрация")}
@@ -1281,7 +1373,6 @@ setInterval(() => { tick(); if (dkey(now()) !== lastDay) { lastDay = dkey(now())
 
 render();
 tick();
-if (S.pend) openReport();
 if (T().ph !== "idle" && !T().paused) wake(true);
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 // Показать экран, когда загрузились шрифты и размер окна перестал меняться
