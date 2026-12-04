@@ -230,6 +230,7 @@ input{font:inherit;color:inherit}
 @keyframes swFill{0%{fill:transparent}100%{fill:var(--acc)}}
 @keyframes swChk{to{stroke-dashoffset:0}}
 .apr{display:flex;align-items:center;gap:8px;flex:none}
+.lvap{display:flex;align-items:center;gap:8px}.swn{font-size:12px;color:var(--acc);font-weight:700;margin:0 2px 0 -1px}
 .apr small{font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
 .apq{border-color:var(--line2)}.apq .swi{width:24px;height:26px}
 .apbig{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -501,17 +502,18 @@ let toastT;
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 3200); }
 
 /* ---------- Прогресс ---------- */
-// Подход = длина занятия (ручка «Занятие»). Упражнение выполнено, когда набрано столько подходов, сколько выбрано в карточке
+// Подход = длина занятия (ручка «Занятие»). Подходы считаются на весь уровень: любые упражнения
+// «Секунд» (1.1, 1.2, 1.3…) копят минуты в общие подходы «Секунд». Сколько подходов делать — не задаётся
 const sesOf = (id, st) => S.ses.filter(s => s.ex === id && (st === undefined || s.st === st));
 const apMs = () => Math.max(1, S.set.work) * 60000;
-const planOf = id => Math.max(1, Math.min(5, (S.plan && S.plan[id]) || 2));
 const liveMs = id => { const t = S.tm; if (!t || t.ph === "idle") return 0; const ks = Object.keys(t.split || {}); if (!ks.includes(partKey())) ks.push(partKey()); return ks.filter(k => k.split("|")[0] === id).reduce((a, k) => a + partMs(k), 0); };
 const spentMs = (id, live = true) => sesOf(id).reduce((a, s) => a + s.ms, 0) + (live ? liveMs(id) : 0);
-const apDone = (id, live = true) => Math.min(planOf(id), Math.floor(spentMs(id, live) / apMs() + 1e-9));
-// доля текущего (ещё не набранного) подхода, 0…1
-const apFrac = id => apDone(id) >= planOf(id) ? 0 : (spentMs(id) % apMs()) / apMs();
-const isClosed = id => apDone(id) >= planOf(id);
-const exDone = e => isClosed(e.id);
+const lvSpent = (lv, live = true) => EX.filter(e => e.lv === lv).reduce((a, e) => a + spentMs(e.id, live), 0);
+const lvAp = (lv, live = true) => Math.floor(lvSpent(lv, live) / apMs() + 1e-9);
+// доля текущего (ещё не набранного) подхода уровня, 0…1
+const lvFrac = lv => (lvSpent(lv) % apMs()) / apMs();
+// упражнение проработано — на него ушло не меньше одного подхода (нужно для «Повторить» и плиток тренажёра)
+const exDone = e => spentMs(e.id, false) >= apMs();
 const hm = m => m >= 60 ? Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") : String(m);
 // Секундомер: пустой — контур; идёт — дуга заполняется; набран — залит золотом с галочкой
 function swSvg(f, done) {
@@ -521,31 +523,22 @@ function swSvg(f, done) {
       : (f > 0 ? `<circle class="a" cx="12" cy="15.5" r="8.5" stroke-dasharray="${(C * f).toFixed(2)} ${C}" transform="rotate(-90 12 15.5)"/>` : "")
         + `<line class="h" x1="12" y1="15.5" x2="${(12 + 5.2 * Math.sin(a)).toFixed(2)}" y2="${(15.5 - 5.2 * Math.cos(a)).toFixed(2)}"/>`) + `</svg>`;
 }
-function apIcons(id) {
-  const p = planOf(id), d = apDone(id), f = apFrac(id);
-  let h = ""; for (let i = 0; i < p; i++) h += swSvg(i < d ? 1 : i === d ? f : 0, i < d);
-  return `<span class="sws" data-ap="${id}">${h}</span>`;
+// Секундомеры уровня: набранные (больше пяти — один значок и «×N») и текущий
+function lvIcons(lv) {
+  const n = lvAp(lv), f = lvFrac(lv);
+  const h = n <= 5 ? swSvg(1, true).repeat(n) : swSvg(1, true) + `<small class="swn">×${n}</small>`;
+  return `<span class="sws">${h}${swSvg(f, false)}</span>`;
 }
-const apMinTxt = id => Math.floor(spentMs(id) / 60000) + " из " + planOf(id) * S.set.work;
-const apStatus = id => { const p = planOf(id), d = apDone(id); return d >= p ? "Выполнено" : spentMs(id) >= 60000 ? "Подход " + (d + 1) + " из " + p : "Не начато"; };
+const lvName = lv => (LEVELS.find(l => l[0] === lv) || [0, ""])[1];
+// «Секунды · подход 3 · 12 из 25 мин»
+const lvTxt = lv => lvName(lv) + " · подход " + (lvAp(lv) + 1) + " · " + Math.floor(lvSpent(lv) % apMs() / 60000) + " из " + S.set.work + " мин";
 const isBad = s => s.st === 3 ? s.e != null && s.e >= 2 : s.r === 2;
 const isRated = s => s.st === 3 ? s.e != null : s.r != null;
 const resText = s => s.st === 3 ? (s.e == null ? "без оценки" : s.e + " " + plural(s.e, ["ошибка","ошибки","ошибок"]) + " из 10")
   : ["чисто","1 ошибка","2+ ошибок"][s.r] || "без оценки";
 const resDot = s => !isRated(s) ? "rn" : s.st === 3 ? (s.e === 0 ? "r0" : s.e === 1 ? "r1" : "r2") : "r" + s.r;
-function pipCls(e, st) {
-  if (isClosed(e.id)) return "d";
-  if (S.cur.ex === e.id && S.cur.st === st) return "c";
-  return sesOf(e.id, st).length ? "h" : "";
-}
-function nextPair(skipId, skipSt) { return PAIRS.find(([id, st]) => !isClosed(id, st) && !(id === skipId && st === skipSt)); }
-function advanceCur() {
-  const e = ex(S.cur.ex);
-  const st = stagesOf(e).find(st => !isClosed(e.id, st));
-  if (st !== undefined) { S.cur.st = st; return; }
-  const p = PAIRS.slice(PAIRS.findIndex(([id]) => id === e.id)).find(([id, st]) => !isClosed(id, st)) || nextPair();
-  if (p) S.cur = {ex:p[0], st:p[1]};
-}
+// «Дальше» — следующее упражнение по программе
+function nextPair(skipId) { const i = PAIRS.findIndex(([id]) => id === skipId); return PAIRS[i + 1] || null; }
 const todaySes = () => { const t = startOfDay(now()); return S.ses.filter(s => s.ts >= t); };
 // Сколько полных занятий в списке записей (одно занятие = несколько записей по этапам с общим g)
 const fullN = list => new Set(list.filter(s => s.full).map(s => s.g || s.id)).size;
@@ -793,26 +786,22 @@ function finishWork() {
   const plan = t.plan || t.dur, t0 = t.start;
   Object.assign(t, {ph:"idle", paused:0, mark:0}); wake(false);
   // Запись в журнал: минуты по упражнениям + итоги тренажёра за это занятие
-  const total = parts.reduce((a, x) => a + x.ms, 0), full = total >= .8 * plan, g = now(), got = [];
+  const total = parts.reduce((a, x) => a + x.ms, 0), full = total >= .8 * plan, g = now();
   parts.forEach((x, i) => {
-    const e = ex(x.ex), b = apDone(x.ex, false), wasDone = exDone(e);
+    const e = ex(x.ex), wasDone = exDone(e);
     const tr = (S.trn || []).filter(r => r.n && r.sx === x.ex && r.ts >= t0 - 1000 && r.ts <= end + 1000);
     const n = tr.reduce((a, r) => a + r.n, 0), ok = tr.reduce((a, r) => a + r.ok, 0);
     if (wasDone) S.rev[e.id] = (S.rev[e.id] || 0) + 1;
     S.ses.push(Object.assign({id:g + i, g, ts:end, ex:x.ex, st:x.st, ms:Math.round(x.ms), full, r:null, e:null}, n ? {n, ok} : {}));
-    const a = apDone(x.ex, false); if (a > b && !wasDone) got.push({id:x.ex, a, p:planOf(x.ex)});
   });
-  if (isClosed(S.cur.ex)) advanceCur();
   save(); renderSes();
-  const last = got.slice(-1)[0];
-  if (last) { toast(last.a >= last.p ? "Упражнение " + last.id + " выполнено · " + last.p + " " + plural(last.p, ["подход","подхода","подходов"]) : "Подход " + last.a + " из " + last.p + " · " + last.id); }
-  else toast(total ? "Занятие сохранено · " + mins(total) + " мин" : "Занятие завершено");
+  toast(total ? "Занятие сохранено · " + mins(total) + " мин" : "Занятие завершено");
 }
 // «Звонок»: секундомер набранного подхода покачивается как будильник, расходится волна, затем заливка и галочка
-function apCelebrate(id, n) {
+function apCelebrate() {
   apAnimTo = now() + 1500;
-  const els = [...document.querySelectorAll(`.sws[data-ap="${id}"] .swi:nth-child(${n})`)];
-  const lv = $("#apLive"); if (lv && S.cur.ex === id) { lv._k = ""; lv.innerHTML = swSvg(1, false).replace('class="swi p"', 'class="swi"'); els.push(lv.firstChild); }
+  const els = [];
+  const lv = $("#apLive"); if (lv) { lv._k = ""; lv.innerHTML = swSvg(1, false).replace('class="swi p"', 'class="swi"'); els.push(lv.firstChild); }
   els.forEach(el => {
     el.classList.remove("d", "p"); el.classList.add("ring");
     setTimeout(() => { const box = document.createElement("span"); box.innerHTML = swSvg(1, true); const nw = box.firstChild; nw.classList.add("pop"); if (el.isConnected) el.replaceWith(nw); }, 900);
@@ -924,20 +913,20 @@ function updDial() {
 // Секундомер текущего подхода на экране занятия; подход набран — «Звонок»
 let apSeen = {}, apAnimTo = 0;
 function apLive() {
-  const t = T(), id = S.cur.ex;
+  const t = T(), lv = ex(S.cur.ex).lv;
   if (t.ph === "idle") { apSeen = {}; return; }
-  const n = apDone(id), p = planOf(id);
-  if (apSeen.id === id && n > apSeen.n) apRing(id, n, p);
-  apSeen = {id, n};
+  const n = lvAp(lv);
+  if (apSeen.lv === lv && n > apSeen.n) apRing(lv, n);
+  apSeen = {lv, n};
   const el = $("#apLive"), tx = $("#apTxt");
-  if (tx) { const x = (n >= p ? "выполнено · " : "подход " + (n + 1) + " из " + p + " · ") + apMinTxt(id) + " мин"; if (tx.textContent !== x) tx.textContent = x; }
-  if (el && now() > apAnimTo) { const f = n >= p ? 1 : apFrac(id), k = n >= p ? "d" : (f * 240 | 0) + ""; if (el._k !== k) { el._k = k; el.innerHTML = swSvg(n >= p ? 1 : f, n >= p); } }
+  if (tx) { const x = lvTxt(lv); if (tx.textContent !== x) tx.textContent = x; }
+  if (el && now() > apAnimTo) { const f = lvFrac(lv), k = (f * 240 | 0) + ""; if (el._k !== k) { el._k = k; el.innerHTML = swSvg(f, false); } }
 }
-function apRing(id, n, p) {
-  apCelebrate(id, n);
+function apRing(lv, n) {
+  apCelebrate();
   // время вышло — сигнал уже звучит; подход набран посреди занятия — короткий звонок
   if (T().ph === "work") { if (NATIVE) { const VT = CAP.Plugins.VoxxTheme; if (S.set.sound && VT && VT.alarmPlay) VT.alarmPlay({snd:rawSnd(S.set.sndWork)}).catch(() => {}); buzz([80, 60, 80]); } else ring("work"); }
-  toast(n >= p ? "Упражнение " + id + " выполнено · " + p + " " + plural(p, ["подход","подхода","подходов"]) : "Подход " + n + " из " + p + " набран · " + id);
+  toast("Подход " + n + " набран · " + lvName(lv));
 }
 const PLAY = `<svg width="13" height="15" viewBox="0 0 14 16"><path d="M2 1.5v13L13 8z"/></svg>`;
 const PAUSE = `<svg width="13" height="15" viewBox="0 0 14 16"><rect x="1" y="1" width="4" height="14" rx="1"/><rect x="9" y="1" width="4" height="14" rx="1"/></svg>`;
@@ -959,7 +948,6 @@ function renderSes() {
   if (ph === "idle") {
     const d = new Date(), wk = weekData(), tot = wk.reduce((m, x) => m + x.min, 0), prev = weekSum(7);
     const tr = !prev ? "" : tot > prev ? "↑ " + Math.round((tot - prev) / prev * 100) + "% к прошлой неделе" : tot < prev ? "↓ " + Math.round((prev - tot) / prev * 100) + "% к прошлой неделе" : "как на прошлой неделе";
-    const last = sesOf(e.id).slice(-1)[0];
     rp = repeatList().find(r => r.e.id !== e.id) || null;
     const items = [];
     if (rp) items.push(["var(--co)", "Повторить " + rp.e.id + " " + short(rp.e), rp.sub, "liRep"]);
@@ -973,7 +961,7 @@ function renderSes() {
     <div class="graph">${graphSvg(wk)}</div>
     <div class="gdays">${wk.map((x, i) => `<span class="${i === 6 ? "td" : ""}">${["вс","пн","вт","ср","чт","пт","сб"][new Date(x.ts).getDay()]}</span>`).join("")}</div>
     <button class="exc" id="exBtn"><span class="cap0">Уровень ${e.lv} · ${esc(e.lvName)}</span><span class="nn">${esc(e.id + " " + short(e))}</span>
-      <p>${apIcons(e.id)} &nbsp;${apStatus(e.id)} · ${apMinTxt(e.id)} мин${last ? " · последнее " + new Date(last.ts).toLocaleDateString("ru-RU", {day:"numeric", month:"short"}) : ""}</p></button>
+      <p>${lvIcons(e.lv)} &nbsp;${esc(lvTxt(e.lv))}</p></button>
     <div class="act"><button class="sq" id="bNotes" aria-label="Ноты" ${hasNotes(e.id) ? "" : "disabled"}><svg class="ic"><use href="#i-note"/></svg></button><button class="sq" id="bTrn" aria-label="Тренажёр"><svg class="ic"><use href="#i-mic"/></svg></button><button class="go" id="bMain">${PLAY}Начать занятие</button></div>
     ${items.length ? `<hr class="hr">` + items.map((x, i) => li(i + 1, ...x)).join("") : ""}`;
   } else {
@@ -1072,20 +1060,18 @@ function closeSheet() { $("#ov").hidden = true; const f = onClose; onClose = nul
 function openExercise(id) {
   const e = ex(id);
   const draw = () => {
-    const all = sesOf(id), minsAll = Math.round(spentMs(id) / 60000), p = planOf(id);
+    const all = sesOf(id), minsAll = Math.round(spentMs(id) / 60000);
     const last = all.slice(-5).reverse().map(s => `<div class="log"><span class="tm">${new Date(s.ts).toLocaleDateString("ru-RU", {day:"2-digit", month:"2-digit"})}</span><div><b>${mins(s.ms)} мин</b><p>${s.n ? "тренажёр " + s.n + " " + plural(s.n, ["задание","задания","заданий"]) + ", " + Math.round(s.ok / s.n * 100) + "%" : "без тренажёра"}${s.note ? " · «" + esc(s.note) + "»" : ""}</p></div></div>`).join("");
     openSheet(`
       <div class="k">Уровень ${e.lv} · ${esc(e.lvName)}</div>
       <div class="ttl" style="font-size:28px;margin-top:6px">${esc(e.id + " " + e.name)}</div>
       <div class="sub">${minsAll} мин всего</div>
       <div class="lbl">Подходы</div>
-      <div class="apbig">${apIcons(id)}<div><b>${apStatus(id)}</b><p>${apMinTxt(id)} мин · подход — ${S.set.work} мин</p></div></div>
-      <div class="num"><span>Сколько подходов</span><div class="row2" style="margin:0">${[1, 2, 3, 4, 5].map(n => `<button class="tag ${p === n ? "on" : ""}" data-pl="${n}">${n}</button>`).join("")}</div></div>
+      <div class="apbig">${lvIcons(e.lv)}<div><b>${esc(e.lvName)} · ${lvAp(e.lv)} ${plural(lvAp(e.lv), ["подход","подхода","подходов"])}</b><p>все упражнения уровня идут в общие подходы · подход — ${S.set.work} мин</p></div></div>
       ${last ? `<div class="lbl">Последние занятия</div>${last}` : ""}
       <button class="sbtn" id="go">Заниматься этим</button>
       ${hasNotes(id) ? `<button class="sbtn2" id="nt"><svg class="ic" style="margin-right:8px"><use href="#i-note"/></svg>Ноты</button>` : ""}`, sh => {
       const nt = sh.querySelector("#nt"); if (nt) nt.onclick = () => openNotes(id);
-      sh.querySelectorAll("[data-pl]").forEach(b => b.onclick = () => { S.plan[id] = +b.dataset.pl; save(); const y = sh.scrollTop; draw(); $("#ov .sheet").scrollTop = y; });
       sh.querySelector("#go").onclick = () => { switchTo(id, stagesOf(e)[0]); closeSheet(); go("ses"); };
     });
   };
@@ -1096,22 +1082,19 @@ function openExercise(id) {
 /* ---------- Экран «Программа» ---------- */
 let openLv = null;
 function renderProg() {
-  const v = $("#v-prog"), closedN = EX.filter(exDone).length;
+  const v = $("#v-prog"), apAll = LEVELS.reduce((a, [n]) => a + lvAp(n), 0), hAll = Math.floor(EX.reduce((a, e) => a + spentMs(e.id), 0) / 60000);
   if (openLv == null) openLv = ex(S.cur.ex).lv;
   const lv = LEVELS.map(([n, name]) => {
     const list = EX.filter(e => e.lv === n), open = openLv === n;
-    const c = list.filter(exDone).length, need = list.reduce((a, e) => a + planOf(e.id) * S.set.work, 0);
-    const got = list.reduce((a, e) => a + Math.min(planOf(e.id) * S.set.work, Math.floor(spentMs(e.id) / 60000)), 0);
+    const na = lvAp(n), lm = Math.floor(lvSpent(n) / 60000);
     const rows = open ? list.map(e => `
       <button class="exr ${S.cur.ex === e.id ? "cur" : ""}" data-ex="${e.id}"><span class="n">${e.id}</span><span class="nm">${esc(e.name)}</span>
-      <span class="apr">${apIcons(e.id)}<small>${apMinTxt(e.id)}</small></span></button>`).join("") : "";
-    return `<div class="lv"><button class="lv-h" data-lv="${n}"><b><small>${String(n).padStart(2, "0")}</small>${esc(name)}</b><span>${c} / ${list.length} · ${hm(got)} из ${hm(need)}</span></button>
-      <div class="bar"><i style="width:${Math.round(got / need * 100)}%"></i></div>${rows}</div>`;
+      <span class="apr"><small>${Math.floor(spentMs(e.id) / 60000) || "—"}${spentMs(e.id) >= 60000 ? " мин" : ""}</small></span></button>`).join("") : "";
+    return `<div class="lv"><button class="lv-h" data-lv="${n}"><b><small>${String(n).padStart(2, "0")}</small>${esc(name)}</b><span class="lvap">${lvIcons(n)}${lm ? hm(lm) : ""}</span></button>${rows}</div>`;
   }).join("");
   v.innerHTML = `<div class="ttl">Программа</div>
-    <div class="tot"><span class="v">${closedN}</span><span class="sub" style="margin:0">из ${EX.length} упражнений выполнено</span></div>
-    <div class="bar"><i style="width:${(closedN / EX.length * 100).toFixed(1)}%"></i></div>
-    <div class="legend"><span>${swSvg(1, true)}подход набран</span><span>${swSvg(.4, false)}идёт</span><span>${swSvg(0, false)}впереди</span><span>подход — ${S.set.work} мин</span></div>
+    <div class="tot"><span class="v">${apAll}</span><span class="sub" style="margin:0">${plural(apAll, ["подход","подхода","подходов"])} · ${hm(hAll)} ${hAll >= 60 ? "ч" : "мин"}</span></div>
+    <div class="legend"><span>${swSvg(1, true)}подход набран</span><span>${swSvg(.4, false)}идёт</span><span>подход — ${S.set.work} мин, на весь уровень</span></div>
     <div>${lv}</div>`;
   v.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { openLv = openLv === +b.dataset.lv ? 0 : +b.dataset.lv; renderProg(); });
   v.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => openExercise(b.dataset.ex));
@@ -1120,7 +1103,7 @@ function renderProg() {
 /* ---------- Экран «Журнал» ---------- */
 function apEvents() {
   const by = {}, out = [], A = apMs();
-  for (const x of S.ses.slice().sort((a, b) => a.ts - b.ts)) { const c0 = by[x.ex] || 0, c1 = c0 + x.ms; by[x.ex] = c1; for (let k = Math.floor(c0 / A + 1e-9) + 1; k <= Math.floor(c1 / A + 1e-9); k++) out.push({ts:x.ts, ex:x.ex}); }
+  for (const x of S.ses.slice().sort((a, b) => a.ts - b.ts)) { const L = ex(x.ex).lv, c0 = by[L] || 0, c1 = c0 + x.ms; by[L] = c1; for (let k = Math.floor(c0 / A + 1e-9) + 1; k <= Math.floor(c1 / A + 1e-9); k++) out.push({ts:x.ts, ex:x.ex}); }
   return out;
 }
 let chR = "w";
@@ -1171,7 +1154,7 @@ function repeatList() {
     if (exDone(e)) {
       const lastS = Math.max(0, ...sesOf(e.id).map(s => s.ts));
       const days = Math.floor((now() - lastS) / DAY), need = [7, 14, 30][Math.min(S.rev[e.id] || 0, 2)];
-      if (days >= need) out.push({e, st:stagesOf(e)[0], sub:"выполнено, не повторяли " + days + " " + plural(days, ["день","дня","дней"]), tag:days + " " + plural(days, ["день","дня","дней"])});
+      if (days >= need) out.push({e, st:stagesOf(e)[0], sub:"не повторяли " + days + " " + plural(days, ["день","дня","дней"]), tag:days + " " + plural(days, ["день","дня","дней"])});
     }
   }
   return out.slice(0, 6);
@@ -1203,9 +1186,9 @@ function renderLog() {
   const selMs = sel.reduce((a, s) => a + s.ms, 0), selFull = fullN(sel);
   const diff = Math.round((t0 - selDay) / DAY);
   const selTitle = (diff === 0 ? "Сегодня, " : diff === 1 ? "Вчера, " : "") + new Date(selDay).toLocaleDateString("ru-RU", diff > 1 || diff < 0 ? {day:"numeric", month:"long", weekday:"long"} : {day:"numeric", month:"long"});
-  const apN = s => { const before = S.ses.filter(x => x.ex === s.ex && x.ts <= s.ts).reduce((a, x) => a + x.ms, 0); return Math.min(planOf(s.ex), Math.max(1, Math.ceil(before / apMs() - 1e-9))); };
+  const apN = s => { const L = ex(s.ex).lv, before = S.ses.filter(x => ex(x.ex).lv === L && (x.ts < s.ts || x.ts === s.ts && x.id <= s.id)).reduce((a, x) => a + x.ms, 0); return Math.max(1, Math.ceil(before / apMs() - 1e-9)); };
   const log = sel.map(s => `<button class="log" data-id="${s.id}"><span class="tm">${hhmm(s.ts)}</span><div><b><i class="${s.n ? (s.ok / s.n >= .8 ? "r0" : s.ok / s.n >= .6 ? "r1" : "r2") : "rn"}"></i>${esc(s.ex + " " + ex(s.ex).name.split(" — ")[0])}</b>
-      <p>${mins(s.ms)} мин · подход ${apN(s)} из ${planOf(s.ex)}${s.n ? " · тренажёр " + s.n + " " + plural(s.n, ["задание","задания","заданий"]) + ", " + Math.round(s.ok / s.n * 100) + "%" : ""}${s.note ? " · «" + esc(s.note) + "»" : ""}</p></div></button>`).join("");
+      <p>${mins(s.ms)} мин · ${esc(ex(s.ex).lvName)}, подход ${apN(s)}${s.n ? " · тренажёр " + s.n + " " + plural(s.n, ["задание","задания","заданий"]) + ", " + Math.round(s.ok / s.n * 100) + "%" : ""}${s.note ? " · «" + esc(s.note) + "»" : ""}</p></div></button>`).join("");
   const reps = repeatList().map((r, i) => `<button class="rep" data-rep="${i}"><div>${esc(r.e.id + " " + r.e.name)}<small>${esc(r.sub)}</small></div><span class="tag">${esc(r.tag)}</span></button>`).join("");
   const needBackup = S.ses.length >= 3 && now() - (S.backup || S.created) > 7 * DAY;
   const hrs = x => x.toFixed(1).replace(".", ",").replace(",0", "");
