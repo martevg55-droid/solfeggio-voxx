@@ -315,6 +315,18 @@ button.tag{padding:8px 12px}
 .snd .mk{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--mut2)}
 .snd.on{color:var(--acc)}
 .snd.on .mk{border-color:var(--acc);box-shadow:inset 0 0 0 4px var(--sheet);background:var(--acc)}
+#lic{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;justify-content:center;padding:28px max(24px,calc((100% - 420px) / 2))}
+#lic[hidden]{display:none}
+#lic .brand{justify-content:center;margin-bottom:26px}
+#lic .note{text-align:center;font-size:18px;letter-spacing:.12em;text-transform:uppercase}
+#lic .msg{min-height:20px;margin-top:12px;font-size:13px;color:var(--co);text-align:center}
+#lic .cp{position:absolute;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));text-align:center;font-size:11px;color:var(--mut);line-height:1.5}
+.stu{padding:12px 0;border-bottom:1px solid var(--line)}
+.stu .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.stu b{font-weight:600;font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stu code{font:700 13px var(--sans);letter-spacing:.1em;color:var(--acc);flex:none}
+.stu p{font-size:12px;color:var(--mut);margin-top:3px}
+.stu .row2{margin-top:8px}.stu.off b,.stu.off code{opacity:.45}
 .ver{margin-top:22px;text-align:center;font-size:11.5px;color:var(--mut);line-height:1.5}
 .nbtn.plus{border-color:var(--acc);color:var(--acc);font-weight:700;margin:4px 0 6px;flex-direction:column;gap:0;height:50px}
 .nbtn.plus small{font-size:10.5px;font-weight:500;color:var(--mut);letter-spacing:0}
@@ -409,6 +421,13 @@ body>*{transition:opacity .18s ease-out}
   <iframe id="nvF" title="Ноты"></iframe>
 </div>
 <div id="toast" role="status"></div>
+<div id="lic" hidden><div class="brand"><svg style="color:var(--txt)"><use href="#sign"/></svg>Сольфеджио</div>
+  <div class="ttl" style="font-size:30px;text-align:center">Код доступа</div>
+  <div class="sub" style="text-align:center">Личный код выдаёт преподаватель школы VOXX</div>
+  <input class="note" id="licIn" maxlength="24" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  <button class="sbtn" id="licGo">Войти</button>
+  <div class="msg" id="licMsg"></div>
+  <div class="cp">© Школа голоса и речи VOXX. Все права защищены.<br>Копирование и передача приложения другим людям запрещены.</div></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <script src="trainer.js"></script>
 
@@ -1249,12 +1268,13 @@ function openSettings() {
       <button class="num pick" data-pick="sndWork"><span>Время вышло</span><span class="pv">${esc(SND[st.sndWork][1])} ›</span></button>
       <div class="num"><span>Громкость</span><div class="row2" style="margin:0">${[[.35, "тихо"], [.7, "средне"], [1, "громко"]].map(([v, l]) => `<button class="tag ${st.vol === v ? "on" : ""}" data-vol="${v}">${l}</button>`).join("")}</div></div>
       ${sw("vibe", "Вибрация")}
+      ${LIC_ON && lic() ? `<div class="lbl">Доступ</div><div class="num"><span>Лицензия</span><span class="pv">${esc(lic().name)}</span></div>${lic().owner ? `<button class="num pick" id="stOpen"><span>Ученики</span><span class="pv">коды доступа ›</span></button>` : ""}` : ""}
       <div class="lbl">Резервная копия</div>
       <div class="warn">Все занятия хранятся только в этом телефоне. Копия — файл, его можно положить в Obsidian.${S.backup ? " Последняя: " + new Date(S.backup).toLocaleDateString("ru-RU") + "." : ""}</div>
       <button class="sbtn" id="ex1">Сохранить копию</button>
       <button class="sbtn2" id="im1">Восстановить из файла</button>
       <button class="skip" id="rst">Стереть все данные</button>
-      <div class="ver">Сольфеджио VOXX · версия ${VERSION}<br>Голос — это навык. И его нужно развивать.<br><span style="opacity:.7">Рояль в тренажёре: Salamander Grand Piano, Alexander Holm (CC-BY 3.0)</span></div>`, sh => {
+      <div class="ver">Сольфеджио VOXX · версия ${VERSION}${LIC_ON && lic() ? "<br>Лицензия: " + esc(lic().name) : ""}<br>© Школа голоса и речи VOXX. Все права защищены.<br>Голос — это навык. И его нужно развивать.<br><span style="opacity:.7">Рояль в тренажёре: Salamander Grand Piano, Alexander Holm (CC-BY 3.0)</span></div>`, sh => {
       sh.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const [w, br, l] = b.dataset.p.split(",").map(Number); Object.assign(S.set, {work:w, brk:br, long:l}); save(); draw(); });
       sh.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; S.set[k] = Math.min(+b.dataset.max, Math.max(+b.dataset.min, S.set[k] + +b.dataset.d)); save(); draw(); });
       sh.querySelectorAll("[data-sw]").forEach(b => b.onclick = () => { S.set[b.dataset.sw] = !S.set[b.dataset.sw]; save(); draw(); if (b.dataset.sw === "vibe") buzz([60, 80, 60]); });  // включили — проверочная вибрация
@@ -1264,6 +1284,7 @@ function openSettings() {
       sh.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => openSoundPicker(b.dataset.pick, draw));
       sh.querySelector("#ex1").onclick = exportData;
       sh.querySelector("#rgOpen").onclick = () => openRange(draw);
+      const so = sh.querySelector("#stOpen"); if (so) so.onclick = () => openStudents(draw);
       sh.querySelector("#im1").onclick = () => $("#fileIn").click();
       sh.querySelector("#rst").onclick = () => {
         if (confirm("Стереть все занятия и отметки? Это нельзя отменить.") && confirm("Точно стереть? Сначала лучше сохранить копию.")) { S = clone(DEF); save(); closeSheet(); render(); toast("Данные стёрты"); }
@@ -1334,6 +1355,84 @@ window.voxxBack = () => {
   if (!$("#ov").hidden && sheetClosable) { closeSheet(); return true; }
   return false;
 };
+
+/* ---------- Доступ по личному коду (сервер voxxschool.ru) ---------- */
+// Код привязывается к устройству (не больше 2 устройств на код). Без интернета приложение работает;
+// раз в 12 часов, когда есть сеть, доступ проверяется — отключённый код закрывает приложение.
+const LIC_ON = true;
+const API = localStorage.getItem("voxx-api") || "https://voxxschool.ru/solfeggio/api.php";
+const INSTALL_URL = "https://martevg55-droid.github.io/solfeggio-voxx/";
+const LK = "voxx-lic";
+const devId = () => { let d = localStorage.getItem("voxx-dev"); if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem("voxx-dev", d); } return d; };
+const lic = () => { try { return JSON.parse(localStorage.getItem(LK)) || null; } catch (e) { return null; } };
+const licSet = v => v ? localStorage.setItem(LK, JSON.stringify(v)) : localStorage.removeItem(LK);
+const normCode = c => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const fmtCode = c => c.length === 8 ? c.slice(0, 4) + "-" + c.slice(4) : c;
+async function api(body) {
+  const r = await fetch(API, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(Object.assign({dev:devId()}, body)), cache:"no-store"});
+  return r.json();
+}
+const LIC_ERR = {nocode:"Такого кода нет. Проверьте буквы и цифры.", off:"Этот код отключён. Обратитесь к преподавателю.", devices:"Код уже используется на двух устройствах. Попросите преподавателя сбросить устройства.", later:"Слишком много попыток. Попробуйте через час.", config:"Сервер ещё не настроен.", dev:"Ошибка устройства, перезапустите приложение."};
+function licGate(msg) {
+  $("#lic").hidden = false; $("#licMsg").textContent = msg || "";
+  const go = async () => {
+    const raw = $("#licIn").value.trim(), c = normCode(raw); if (c.length < 6) { $("#licMsg").textContent = "Введите код полностью"; return; }
+    $("#licGo").disabled = true; $("#licMsg").textContent = "";
+    try {
+      const own = raw.toUpperCase().startsWith("VOXX-");
+      const r = await api(own ? {act:"activate", key:raw.trim()} : {act:"activate", code:c});
+      if (r.ok) { licSet({code:r.owner ? "" : c, key:r.owner ? raw.trim() : "", owner:!!r.owner, name:r.name, token:r.token, chk:now()}); $("#lic").hidden = true; toast(r.owner ? "Режим владельца" : "Доступ открыт · " + r.name); render(); }
+      else $("#licMsg").textContent = LIC_ERR[r.err] || "Не получилось. Попробуйте ещё раз.";
+    } catch (e) { $("#licMsg").textContent = "Нет связи с сервером. Проверьте интернет."; }
+    $("#licGo").disabled = false;
+  };
+  $("#licGo").onclick = go; $("#licIn").onkeydown = e => { if (e.key === "Enter") go(); };
+}
+async function licCheck(force) {
+  const L = lic(); if (!L || (!force && now() - (L.chk || 0) < 12 * 3600000) || !navigator.onLine) return;
+  try {
+    const r = await api(L.owner ? {act:"check", key:L.key} : {act:"check", code:L.code, token:L.token});
+    if (r.ok) { L.chk = now(); if (r.name) L.name = r.name; licSet(L); }
+    else if (r.err === "off" || r.err === "token" || r.err === "owner") { licSet(null); licGate("Доступ отключён. Обратитесь к преподавателю."); }
+  } catch (e) {}  // нет сети или сервера — работаем дальше
+}
+if (LIC_ON) { if (!lic()) licGate(); else licCheck(); }
+document.addEventListener("visibilitychange", () => { if (LIC_ON && document.visibilityState === "visible") licCheck(); });
+
+/* Ученики (только у владельца): выдать код, поделиться, отключить, сбросить устройства */
+function openStudents(back) {
+  const L = lic(); let list = null, err = "";
+  const ago = ts => ts ? new Date(ts * 1000).toLocaleDateString("ru-RU", {day:"numeric", month:"short"}) : "";
+  const share = it => {
+    const t = `Сольфеджио VOXX — ваш личный код доступа: ${fmtCode(it.code)}\nУстановить приложение: ${INSTALL_URL}\nКод только для вас — не передавайте его другим.`;
+    if (navigator.share) navigator.share({text:t}).catch(() => {}); else navigator.clipboard.writeText(t).then(() => toast("Текст с кодом скопирован"), () => {});
+  };
+  const call = async (b, after) => { try { const r = await api(Object.assign({key:L.key}, b)); if (!r.ok) throw r.err; after && after(r); } catch (e) { toast("Не получилось: " + (typeof e === "string" ? e : "нет связи")); } };
+  const load = () => call({act:"list"}, r => { list = r.list; draw(); });
+  const draw = () => {
+    const rows = (list || []).map((it, i) => `<div class="stu ${it.on ? "" : "off"}"><div class="h"><b>${esc(it.name)}</b><code>${fmtCode(it.code)}</code></div>
+      <p>${it.on ? "" : "отключён · "}${it.devs ? "устройств " + it.devs + (it.last ? " · был " + ago(it.last) : "") : "ещё не вводил код"} · выдан ${ago(it.created)}</p>
+      <div class="row2"><button class="tag" data-sh="${i}">Поделиться</button><button class="tag ${it.on ? "" : "on"}" data-on="${i}">${it.on ? "Отключить" : "Включить"}</button>${it.devs ? `<button class="tag" data-rs="${i}">Сбросить устройства</button>` : ""}</div></div>`).join("");
+    openSheet(`<div class="ttl" style="font-size:30px">Ученики</div>
+      <div class="sub">Код — на одного человека, до двух устройств</div>
+      <input class="note" id="stName" maxlength="60" placeholder="Имя и фамилия ученика" autocomplete="off">
+      <button class="sbtn" id="stAdd">Выдать код</button>
+      <div class="lbl">Выданные коды${list ? " · " + list.length : ""}</div>
+      ${list == null ? `<div class="empty">Загрузка…</div>` : rows || `<div class="empty">Пока ни одного кода.</div>`}
+      <button class="sbtn2" id="stBack">Назад</button>`, sh => {
+      sh.querySelector("#stAdd").onclick = () => { const n = sh.querySelector("#stName").value.trim(); if (!n) return toast("Введите имя ученика");
+        call({act:"create", name:n}, r => { list = [r.item].concat(list || []); draw(); share(r.item); }); };
+      sh.querySelectorAll("[data-sh]").forEach(b => b.onclick = () => share(list[+b.dataset.sh]));
+      sh.querySelectorAll("[data-on]").forEach(b => b.onclick = () => { const it = list[+b.dataset.on];
+        if (it.on && !confirm("Отключить код «" + it.name + "»? Приложение у ученика закроется при следующей проверке.")) return;
+        call({act:"set", code:it.code, on:!it.on}, r => { list[+b.dataset.on] = r.item; draw(); }); });
+      sh.querySelectorAll("[data-rs]").forEach(b => b.onclick = () => { const it = list[+b.dataset.rs];
+        if (confirm("Сбросить устройства «" + it.name + "»? Ученик сможет ввести код на новом телефоне.")) call({act:"set", code:it.code, reset:1}, r => { list[+b.dataset.rs] = r.item; draw(); }); });
+      sh.querySelector("#stBack").onclick = back;
+    });
+  };
+  draw(); load();
+}
 
 /* ---------- Навигация ---------- */
 let tab = "ses";
