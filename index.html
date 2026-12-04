@@ -76,7 +76,7 @@ input{font:inherit;color:inherit}
 .ttl em{color:var(--acc);font-weight:600}
 .sub{font-size:13px;color:var(--mut);margin-top:6px}
 .nav{flex:none;display:flex;justify-content:space-around;align-items:flex-start;border-top:1px solid var(--line);background:var(--navBg);padding:11px 0 calc(env(safe-area-inset-bottom) + 10px)}
-.nav button{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);width:25%;max-width:96px;text-align:center}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);width:20%;max-width:96px;text-align:center}
 .nav button.on{color:var(--acc)}
 .nav button.on .ic{stroke:var(--acc)}
 .k{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
@@ -407,10 +407,12 @@ body>*{transition:opacity .18s ease-out}
   <main class="view" id="v-prog" hidden></main>
   <main class="view" id="v-log" hidden></main>
   <main class="view" id="v-trn" hidden></main>
+  <main class="view" id="v-thr" hidden></main>
   <nav class="nav">
     <button data-tab="ses" class="on"><svg class="ic"><use href="#i-dial"/></svg>Занятие</button>
     <button data-tab="prog"><svg class="ic"><use href="#i-list"/></svg>Программа</button>
     <button data-tab="trn"><svg class="ic"><use href="#i-mic"/></svg>Тренажёр</button>
+    <button data-tab="thr"><svg class="ic"><use href="#i-note"/></svg>Теория</button>
     <button data-tab="log"><svg class="ic"><use href="#i-cal"/></svg>Журнал</button>
   </nav>
 </div>
@@ -433,6 +435,7 @@ body>*{transition:opacity .18s ease-out}
   <div class="cp">© Школа голоса и речи VOXX. Все права защищены.<br>Копирование и передача приложения другим людям запрещены.</div></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <script src="trainer.js"></script>
+<script src="theory.js"></script>
 
 <script>
 "use strict";
@@ -1441,14 +1444,15 @@ function openStudents(back) {
 let tab = "ses";
 function go(t) {
   if (tab === "trn" && t !== "trn" && typeof trLeave === "function") trLeave();
+  if (tab === "thr" && t !== "thr" && typeof thrLeave === "function") thrLeave();
   tab = t;
   if (t === "trn" && typeof trEnter === "function") trEnter();
   document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
-  ["ses", "prog", "log", "trn"].forEach(k => { $("#v-" + k).hidden = k !== t; });
+  ["ses", "prog", "log", "trn", "thr"].forEach(k => { $("#v-" + k).hidden = k !== t; });
   if (t === "prog") openLv = ex(S.cur.ex).lv;
   render(); $("#v-" + t).scrollTop = 0;
 }
-function render() { if (tab === "ses") renderSes(); else if (tab === "prog") renderProg(); else if (tab === "trn") renderTrn(); else renderLog(); }
+function render() { if (tab === "ses") renderSes(); else if (tab === "prog") renderProg(); else if (tab === "trn") renderTrn(); else if (tab === "thr") renderThr(); else renderLog(); }
 document.querySelectorAll(".nav button").forEach(b => b.onclick = () => go(b.dataset.tab));
 $("#setBtn").onclick = openSettings;
 

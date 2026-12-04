@@ -1,6 +1,6 @@
 // Офлайн-режим: приложение целиком хранится в кэше телефона.
-const CACHE = "solfeggio-voxx-v37";
-const FILES = ["./", "index.html", "trainer.js", "manifest.webmanifest",
+const CACHE = "solfeggio-voxx-v38";
+const FILES = ["./", "index.html", "trainer.js", "theory.js", "manifest.webmanifest",
   "fonts/cormorant-cyr.woff2", "fonts/cormorant-lat.woff2", "fonts/manrope-cyr.woff2", "fonts/manrope-lat.woff2",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/icon-180.png"];
 const SFX = ["sounds/piano/A1.mp3", "sounds/piano/C2.mp3", "sounds/piano/Ds2.mp3", "sounds/piano/Fs2.mp3", "sounds/piano/A2.mp3", "sounds/piano/C3.mp3", "sounds/piano/Ds3.mp3", "sounds/piano/Fs3.mp3", "sounds/piano/A3.mp3", "sounds/piano/C4.mp3", "sounds/piano/Ds4.mp3", "sounds/piano/Fs4.mp3", "sounds/piano/A4.mp3", "sounds/piano/C5.mp3", "sounds/piano/Ds5.mp3", "sounds/piano/Fs5.mp3", "sounds/piano/A5.mp3", "sounds/piano/C6.mp3", "sounds/f_alarmclock.mp3", "sounds/f_phone.mp3", "sounds/f_kremlin.mp3", "sounds/f_chord.mp3", "sounds/f_applause.mp3", "sounds/f_drumroll.mp3", "sounds/f_cash.mp3", "sounds/f_cow.mp3", "sounds/f_carhorn.mp3", "sounds/f_string.mp3", "sounds/f_hit.mp3", "sounds/f_explosion.mp3", "sounds/f_flyby.mp3", "sounds/f_bullets.mp3", "sounds/f_ak.mp3", "sounds/f_x01.mp3", "sounds/f_x02.mp3", "sounds/f_x03.mp3", "sounds/f_x04.mp3", "sounds/f_x05.mp3", "sounds/f_x06.mp3", "sounds/f_x07.mp3", "sounds/f_x08.mp3", "sounds/f_x09.mp3", "sounds/f_x10.mp3", "sounds/f_x11.mp3", "sounds/f_x12.mp3", "sounds/f_x13.mp3", "sounds/f_x14.mp3", "sounds/f_x15.mp3"];
