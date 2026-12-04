@@ -230,9 +230,10 @@ input{font:inherit;color:inherit}
 @keyframes swFill{0%{fill:transparent}100%{fill:var(--acc)}}
 @keyframes swChk{to{stroke-dashoffset:0}}
 .apr{display:flex;align-items:center;gap:8px;flex:none}
-.lvap{display:flex;align-items:center;gap:8px}.swc{display:inline-flex;align-items:center;gap:5px;flex:none;height:22px;padding:0 9px 0 4px;margin-right:4px;border-radius:11px;border:1px solid var(--acc);background:var(--accG)}
-.swc b{font:700 12.5px/1 var(--sans);color:var(--acc);font-variant-numeric:tabular-nums;letter-spacing:.02em}
-.apbig .swc{height:30px;padding:0 11px 0 5px;border-radius:15px}.apbig .swc b{font-size:14px}
+.lvap{display:flex;align-items:center;gap:8px}.swc{display:inline-flex;align-items:center;gap:4px;flex:none;margin-right:6px;color:var(--acc)}
+.swc i{font:300 13px/1 var(--sans);font-style:normal;opacity:.85;margin:1px 0 0 1px}
+.swc b{font:500 20px/1 var(--serif);font-variant-numeric:lining-nums tabular-nums;letter-spacing:.01em;margin-top:-1px}
+.apbig .swc i{font-size:15px}.apbig .swc b{font-size:24px}
 .apr small{font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
 .apq{border-color:var(--line2)}.apq .swi{width:24px;height:26px}
 .apbig{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -547,7 +548,7 @@ function swSvg(f, done) {
 // Секундомеры уровня: набранные (больше пяти — один значок и «×N») и текущий
 function lvIcons(lv) {
   const n = lvAp(lv), f = lvFrac(lv);
-  const h = n <= 5 ? swSvg(1, true).repeat(n) : `<span class="swc" aria-label="${n} ${plural(n, ["подход","подхода","подходов"])}">${swSvg(1, true)}<b>${n}</b></span>`;
+  const h = n <= 5 ? swSvg(1, true).repeat(n) : `<span class="swc" aria-label="${n} ${plural(n, ["подход","подхода","подходов"])}">${swSvg(1, true)}<i>×</i><b>${n}</b></span>`;
   return `<span class="sws">${h}${swSvg(f, false)}</span>`;
 }
 const lvName = lv => (LEVELS.find(l => l[0] === lv) || [0, ""])[1];
