@@ -383,32 +383,6 @@ body>*{transition:opacity .18s ease-out}
   #app > .view[hidden]{display:none}
 }
 </style></head><body>
-<div id="vxs" hidden style="position:fixed;inset:0;z-index:9999;background:#050707;overflow:hidden;transition:opacity .45s ease">
-  <video id="vxv" muted playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video>
-  <div id="vxt" style="position:absolute;left:0;right:0;top:75%;text-align:center;color:#F4EEE1;font:500 38px/1 'Cormorant Garamond',Georgia,serif;font-style:normal;letter-spacing:10px;opacity:0;filter:blur(6px);transition:opacity 1s ease,letter-spacing 1.1s cubic-bezier(.2,.7,.2,1),filter 1s ease">Сольфеджио</div>
-  <div id="vxl" style="position:absolute;left:50%;top:calc(75% + 54px);width:84px;height:1px;margin-left:-42px;background:linear-gradient(90deg,transparent,#D9BC86,transparent);transform:scaleX(0);transition:transform .9s cubic-bezier(.2,.7,.2,1)"></div>
-  <div id="vxx" style="position:absolute;left:0;right:0;top:calc(75% + 68px);text-align:center;color:#D9BC86;font:500 12px/1 Manrope,Arial,sans-serif;letter-spacing:3px;padding-left:9px;opacity:0;transition:opacity .9s ease,letter-spacing 1s ease">VOXX</div>
-</div>
-<script>
-(function () {
-  var C = window.Capacitor, s = document.getElementById("vxs");
-  if (!(C && C.isNativePlatform && C.isNativePlatform()) || sessionStorage.getItem("vxs")) { s.remove(); return; }
-  sessionStorage.setItem("vxs", "1");
-  var v = document.getElementById("vxv"), done = false;
-  function end() { if (done) return; done = true; s.style.opacity = "0"; setTimeout(function () { s.remove(); }, 500); }
-  function show(id, css) { var e = document.getElementById(id); for (var k in css) e.style[k] = css[k]; }
-  s.hidden = false; v.src = "splash.mp4";
-  v.addEventListener("playing", function () {
-    setTimeout(function () { show("vxt", {opacity: "1", letterSpacing: "2px", filter: "none"}); }, 1500);
-    setTimeout(function () { show("vxl", {transform: "scaleX(1)"}); show("vxx", {opacity: "1", letterSpacing: "9px"}); }, 1950);
-  }, {once: true});
-  v.addEventListener("ended", function () { setTimeout(end, 350); });
-  v.addEventListener("error", end);
-  var p = v.play(); if (p && p.catch) p.catch(end);
-  setTimeout(end, 5000);
-  s.addEventListener("click", end);
-})();
-</script>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="sign" viewBox="4 4 114 114"><path fill="currentColor" d="M100.94 30.59A51.6 51.6 0 1 1 91.41 21.06L88.37 25.03A46.6 46.6 0 1 0 96.97 33.63Z"/><path fill="currentColor" d="M60 53Q63.6 38.75 60 24.5Q56.4 38.75 60 53ZM60 71Q56.4 85.25 60 99.5Q63.6 85.25 60 71ZM51 62Q36.75 58.4 22.5 62Q36.75 65.6 51 62ZM69 62Q83.25 65.6 97.5 62Q83.25 58.4 69 62ZM53.64 55.64Q49.53 47.01 40.91 42.91Q45.01 51.53 53.64 55.64ZM53.64 68.36Q45.01 72.47 40.91 81.09Q49.53 76.99 53.64 68.36ZM66.36 68.36Q70.47 76.99 79.09 81.09Q74.99 72.47 66.36 68.36Z"/><path fill="#C8A575" d="M66.36 55.64Q89.63 37.89 107.38 14.62Q84.11 32.37 66.36 55.64Z"/><circle cx="111.76" cy="10.24" r="2.6" fill="#C8A575"/></symbol>
@@ -465,7 +439,7 @@ body>*{transition:opacity .18s ease-out}
 
 <script>
 "use strict";
-const VERSION = "3.6";
+const VERSION = "3.7";
 /* ---------- Программа (номера как в PDF) ---------- */
 const LEVELS = [
  [1,"Секунды",[["1.1","Секунды по хроматизму — базовое упражнение"],["1.2","Альтернатива 2б / 2м"],["1.3","Мешающий звуковой фактор на секундах"],["1.4","Переключение регистра на секунде — 8 моделей"],["1.5","Комбинаторика — гаммы из заданных интервалов"],["1.6","Тест уровня 1",1]]],

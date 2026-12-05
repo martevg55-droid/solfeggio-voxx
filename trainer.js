@@ -1077,11 +1077,13 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 #v-trn.hq .tup .tkn,#v-trn.hq .tup .tside{margin-top:6px}
 #v-trn.hq .tgr .gh{margin-top:6px}#v-trn.hq .tgraph{height:80px}
 #v-trn.hq .tquiz{margin-top:8px}#v-trn.hq .tquiz .tag{padding:9px 15px}#v-trn.hq .tsub{margin-top:6px}#v-trn.hq .tact{margin-top:6px}
-.tact{margin-top:10px}
-.tact .go.tfin{flex:none;width:auto;padding:0 12px;font-size:12px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--txt2)}
+.tact{margin-top:10px;gap:8px;flex-wrap:wrap}
+.tact .sq{width:50px;height:50px}
+.tact .go{min-width:0;white-space:nowrap;padding:0 14px}
+.tact .go.tfin{order:9;flex:1 0 100%;height:40px;font-size:12.5px;letter-spacing:.04em;text-transform:none;font-weight:600;color:var(--txt2)}
 .tclk{height:30px;padding:0 11px;border-radius:15px;border:1px solid var(--line2);font-size:12px;font-weight:700;color:var(--txt2);white-space:nowrap;font-variant-numeric:tabular-nums}
 .tclk.over{border-color:var(--acc);color:var(--acc)}
-.tact .go{height:52px}
+.tact .go{height:50px}
 .go.ghost{background:none;color:var(--txt);border:1px solid var(--line2);box-shadow:none}
 .go.ghost:disabled{opacity:.6}
 /* клавиатура */
