@@ -726,7 +726,8 @@ function trStepsUpd() { const key = JSON.stringify(trStepsArr()); if (key !== tr
 
 /* ---------- Экран упражнения ---------- */
 const TICO = {
-  play: '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>',
+  play: '<svg width="18" height="18" viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>',
+  flag: '<svg class="ic" viewBox="0 0 24 24"><path d="M5.5 21V3.5"/><path d="M5.5 4h12l-2.6 4.25L17.5 12.5h-12"/></svg>',
   rep: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/></svg>',
   kb: '<svg class="ic" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="1.5"/><path d="M7.2 6v12M12 6v12M16.8 6v12"/><path d="M5.6 6v6h2.6V6M10.6 6v6h2.6V6M15.4 6v6H18V6" fill="currentColor" stroke="none"/></svg>',
   skip: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 5l8 7-8 7M17 5v14"/></svg>',
@@ -742,12 +743,13 @@ function renderTrn() {
   if (TR.view === "home") return trHome(v);
   if (TR.view === "list") return trList(v);
   const k = TR.task, r = TR.res, ph = TR.phase;
-  let main;
-  if (ph === "idle" || ph === "nomic") main = `<button class="go" id="trStart">${TICO.play} Начать</button>`;
-  else if (ph === "pick") main = `<button class="go ghost" id="trSkip">Пропустить</button>`;
-  else if (ph === "listen" || ph === "quiz") main = `<button class="go ghost" id="trSkip">Пропустить</button>`;
-  else if (r.ok) main = `<button class="go" id="trNext">Дальше ${TICO.play}</button>`;
-  else main = `<button class="go" id="trAgain">Ещё раз</button><button class="sq" id="trSkip" aria-label="Другое задание">${TICO.skip}</button>`;
+  // ряд из равных кнопок-значков: клавиатура · заново · главная (цветная) · завершить
+  const B = (id, ic, lab, cl) => `<button class="tb${cl ? " " + cl : ""}" id="${id}" aria-label="${lab}" title="${lab}">${ic}</button>`;
+  let main, second = B("trPlay", TICO.rep, "Это задание заново");
+  if (ph === "idle" || ph === "nomic") main = B("trStart", TICO.play, "Начать", "pri");
+  else if (ph === "pick" || ph === "listen" || ph === "quiz") main = B("trSkip", TICO.skip, "Пропустить", "pri");
+  else if (r.ok) main = B("trNext", TICO.play, "Дальше", "pri");
+  else { main = B("trAgain", TICO.rep, "Ещё раз", "pri"); second = B("trSkip", TICO.skip, "Другое задание"); }
   // место под варианты ответа занято всегда (в задании с вопросом) — кнопки ниже не прыгают, когда варианты появляются
   const qMax = k && k.quiz ? k.quiz.reduce((a, q) => q.opts.length > a.opts.length ? q : a) : null;
   const qMany = qMax && qMax.opts.length > 6 ? " many" : "";   // «Слух» со всеми интервалами — компактная сетка 6×2
@@ -765,7 +767,7 @@ function renderTrn() {
         ${trGraphHtml()}${trStepsHtml()}${quiz}
         <p class="tsub">${k ? k.l1 + (k.l2 ? " · " + esc(k.l2) : "") : "&nbsp;"}</p>
         <div class="tmsg2" id="trMsg">${msg}</div></div>
-      <div class="act tact"><button class="sq ${S.set.kbOn !== false ? "on" : ""}" id="trKbT" aria-label="Клавиатура">${TICO.kb}</button><button class="sq" id="trPlay" aria-label="Это задание заново">${TICO.rep}</button>${main}${trSesOn() && ph !== "idle" && ph !== "nomic" ? `<button class="go ghost tfin" id="trFin">Завершить</button>` : ""}</div>
+      <div class="act tact">${B("trKbT", TICO.kb, "Клавиатура", S.set.kbOn !== false ? "on" : "")}${second}${main}${trSesOn() && ph !== "idle" && ph !== "nomic" ? B("trFin", TICO.flag, "Завершить занятие") : ""}</div>
     </div>
     ${kbHtml()}`;
   kbMount();
@@ -1111,7 +1113,11 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 #v-trn.hq .tup .tkn,#v-trn.hq .tup .tside{margin-top:6px}
 #v-trn.hq .tgr .gh{margin-top:6px}#v-trn.hq .tgraph{height:80px}
 #v-trn.hq .tquiz{margin-top:8px}#v-trn.hq .tquiz .tag{padding:9px 15px}#v-trn.hq .tsub{margin-top:6px}#v-trn.hq .tact{margin-top:6px}
-.tact{margin-top:10px;gap:8px;flex-wrap:wrap}
+.tact{margin-top:10px;gap:8px;flex-wrap:nowrap}
+.tact .tb{flex:1 1 0;min-width:0;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--surf);border:1px solid var(--line2);color:var(--txt2)}
+.tact .tb .ic{stroke:var(--txt2)}
+.tact .tb.on{border-color:var(--acc);background:var(--accG)}.tact .tb.on .ic{stroke:var(--acc)}
+.tact .tb.pri{background:var(--pri);border-color:transparent;color:var(--priTxt);box-shadow:0 6px 16px var(--priSh)}.tact .tb.pri .ic{stroke:currentColor}
 .tact .sq{width:50px;height:50px}
 .tact .go{min-width:0;white-space:nowrap;padding:0 14px}
 .tact .go.tfin{order:9;flex:1 0 100%;height:40px;font-size:12.5px;letter-spacing:.04em;text-transform:none;font-weight:600;color:var(--txt2)}
@@ -1158,7 +1164,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #app.trnx .tgraph{height:min(84px,20vh)}
   #app.trnx .tsub,#app.trnx .tmsg2{display:none}
   #app.trnx .tact{display:grid;grid-template-columns:42px 42px;margin:0;gap:7px;justify-items:center}
-  #app.trnx .tact .sq{width:42px;height:42px}
+  #app.trnx .tact .sq,#app.trnx .tact .tb{width:42px;height:42px;flex:none}
   #app.trnx .tact .go{grid-column:span 2;width:100%;min-width:91px;height:42px;font-size:10.5px;letter-spacing:.04em;gap:5px;padding:0 8px}
   #app.trnx .kkeys{height:max(130px,calc(100dvh - 250px))}
   #app.trnx .tkbd{margin-top:8px}
