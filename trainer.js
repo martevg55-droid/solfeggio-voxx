@@ -452,7 +452,7 @@ function trFrame(m, t) {
   if (pcEq(r, exp.m) && Math.abs(c) <= trTol()) {
     TR.pos++; TR.ignT = t; buzz(10); TR.lastC = c; TR.lastM = st.m;
     TR.tuneT = 0;
-    if (TR.pos < k.seq.length) { TR.gap = k.seq[TR.pos].m === exp.m; trSetMsg(""); trSide(); trSteps(); trRetrace(); return; }
+    if (TR.pos < k.seq.length) { TR.gap = k.seq[TR.pos].m === exp.m; trSetMsg(""); trSide(); trSteps(); trRetrace(); trHit(); return; }
     if (k.md === "ear" && k.pick !== k.quiz[0].a) return trDone(false, {quiz: k.quiz[0], pick: k.pick, cents: c, mf: st.m});
     if (k.quiz && k.md !== "ear") { TR.phase = "quiz"; renderTrn(); return; }
     return trDone(true, {cents: c, mf: st.m});
@@ -460,7 +460,7 @@ function trFrame(m, t) {
   // неточно или не та нота — не обрываем сразу: даём время подстроиться
   if (!TR.tuneT) TR.tuneT = t;
   const left = TR.tuneMs - (t - TR.tuneT);
-  if (left > 0) { trSetMsg(pcEq(r, exp.m) ? (c < 0 ? "Чуть выше" : "Чуть ниже") : "Подстройтесь", "ещё " + Math.ceil(left / 1000) + " с"); return; }
+  if (left > 0) return;   // подстройка: подсказок нет — линия голоса коралловая, пока не попали
   trDone(false, {cents: c, mf: st.m, pcOk: pcEq(r, exp.m), exp});
 }
 function trQuiz(i) {
@@ -488,7 +488,7 @@ function trDone(ok, r) {
   TR.res = r; TR.phase = "res";
   const run = trRun(); run.n++; run.t1 = now(); TR.n++;
   if (ok && TR.again) buzz(15);
-  else if (ok) { run.ok++; TR.ok++; TR.streak++; buzz(15); }
+  else if (ok) { run.ok++; TR.ok++; TR.streak++; buzz(15); if (r.cents != null) { run.cs = (run.cs || 0) + Math.abs(r.cents); run.cn = (run.cn || 0) + 1; } }
   else { TR.streak = 0; TR.clean0 = now(); run.err[k.err] = (run.err[k.err] || 0) + 1; buzz([40, 60, 40]); }
   save();
   kbTargets(ok ? [] : [r.exp ? r.exp.m : k.seq[k.seq.length - 1].m]);
@@ -558,8 +558,8 @@ function trHow() {
     <li><b>Выберите, что тренировать</b> — раздел и упражнение. Режим работы — кнопка вверху экрана упражнения.</li>
     <li><b>Слушайте.</b> Рояль даёт звук или аккорд. Пока он звучит, микрофон не слушает. <b>↺</b> — это же задание заново, с самого начала (повтор уже спетого в серию не идёт).</li>
     <li><b>Пойте.</b> В любой октаве. Засчитывается звук, который простоял ровно полсекунды. Если звук неточный или не тот — есть 3 секунды подтянуть его.</li>
-    <li><b>Диск</b> — точность: метка у ▼ — чисто, бирюзовая дуга — допуск. <b>Линия</b> — ваш голос, под ней — шаги задания.</li>
-    <li><b>Счёт</b>: сколько верно, сколько ошибок и процент. Если в двух последних тренировках меньше 80% — упражнение попадёт в «Повторить».</li>
+    <li><b>Диск</b> — точность: метка у ▼ — чисто, бирюзовая дуга — допуск. <b>Линия</b> — ваш голос: бирюзовая — попали, коралловая — мимо. Взятый звук загорается бирюзой с ✓.</li>
+    <li><b>Счёт</b> — после «Завершить»: сколько верно, сколько ошибок, процент и точность. Если в двух последних тренировках меньше 80% — упражнение попадёт в «Повторить».</li>
     <li><b>Клавиатура</b> листается пальцем, замок фиксирует её, − и + меняют ширину клавиш. Рамка сверху — где вы среди 88 клавиш, бирюза — ваш диапазон. Поверните телефон — клавиши станут крупнее.</li>
     <li><b>Диапазон голоса и строгость</b> — в листе режимов.</li></ol>
     <div class="lbl">Режимы</div>${TMODES.map(m => `<p class="sub" style="margin-top:6px"><b style="color:var(--txt)">${m[1]}</b> — ${esc(m[2])}</p>`).join("")}
@@ -619,7 +619,7 @@ function trNameOf(r) {
 const trBigTxt = x => TR.task.md === "ear" && TR.phase !== "res" ? (TR.task.qd ? TR.task.cd : "?") : TR.task.md === "echo" && TR.phase !== "res" ? "♪" : x.show || x.rep ? nHtml(nName(x.n)) : x.lbl ? esc(x.lbl) : TR.task.int ? TR.task.big : nHtml(nName(x.n));
 function trSideHtml() {
   const k = TR.task, r = TR.res, ph = TR.phase, tm = trTimer();
-  const streak = tm ? `<span class="tr">без ошибки <b id="trTm">${mmss(TR.clean0 && ph !== "idle" ? now() - TR.clean0 : 0)}</b> / 2:00</span>` : `<span class="tr">${TR.n ? "верно " + TR.ok + " · ошибок " + (TR.n - TR.ok) + " · " + Math.round(TR.ok / TR.n * 100) + "%" : "верно 0 · ошибок 0"}</span>`;
+  const streak = tm ? `<span class="tr">без ошибки <b id="trTm">${mmss(TR.clean0 && ph !== "idle" ? now() - TR.clean0 : 0)}</b> / 2:00</span>` : "";   // счёт — в итоге после «Завершить»
   const lab = (t, c) => `<span class="cap0 ${c || ""}">${t}</span>`;
   if (!k) return lab("Задание") + `<span class="big">…</span>`;
   if (ph === "pick") return lab("Сыграйте") + `<span class="big">${nHtml(nName(k.find.n))}</span><span class="tr">${nHtml(nOct(k.find.m))} · потом ${k.big}</span>`;
@@ -649,15 +649,18 @@ function trGraphHtml() {
   const lines = [], seen = new Set();
   const add = (x, i) => { if (seen.has(x.m)) return; seen.add(x.m); lines.push([x, i]); };
   if (k.anchor) add(k.anchor, -1); k.seq.forEach(add);
-  let s = `<defs><linearGradient id="trGS" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${GW}" y2="0"><stop offset="0" style="stop-color:var(--acc)"/><stop offset=".55" style="stop-color:var(--aq)"/><stop offset="1" style="stop-color:var(--acc)"/></linearGradient></defs>`;
+  let s = "";
   let lb = "", lastY = -99;
   lines.slice().sort((p, q) => y(p[0].m) - y(q[0].m)).forEach(([x, i]) => {
     const Y = y(x.m), near = Y - lastY < 11, hide = i >= 0 && !x.show && !x.rep && i >= TR.pos && TR.phase !== "res" && (k.int || trHid(k));
     if (trHid(k) && TR.phase !== "res") return;   // эхо: ни линий, ни названий нот, пока не ответили
-    s += `<line x1="0" x2="${GW}" y1="${Y.toFixed(1)}" y2="${Y.toFixed(1)}" style="stroke:${i < 0 || i < TR.pos ? "var(--acc)" : "var(--aq)"}" stroke-dasharray="4 5" opacity=".5" vector-effect="non-scaling-stroke"/>`;
-    if (!near) { lb += `<span class="lb" style="top:${(Y / GH * 100).toFixed(1)}%">${hide ? "?" : nHtml(nName(x.n))}</span>`; lastY = Y; }
+    // взятый звук — сплошная бирюзовая линия с ✓; нужный сейчас — пунктир; опора рояля — бледный пунктир
+    const got = i >= 0 && ((TR.phase === "listen" || TR.phase === "res") && i < TR.pos || TR.phase === "res" && TR.res && TR.res.ok);
+    s += got ? `<line x1="0" x2="${GW}" y1="${Y.toFixed(1)}" y2="${Y.toFixed(1)}" style="stroke:var(--aq)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`
+      : `<line x1="0" x2="${GW}" y1="${Y.toFixed(1)}" y2="${Y.toFixed(1)}" style="stroke:var(--acc)" stroke-dasharray="4 5" opacity="${i < 0 ? .4 : .7}" vector-effect="non-scaling-stroke"/>`;
+    if (!near) { lb += `<span class="lb${got ? " got" : ""}" style="top:${(Y / GH * 100).toFixed(1)}%">${hide ? "?" : nHtml(nName(x.n)) + (got ? " ✓" : "")}</span>`; lastY = Y; }
   });
-  s += `<path id="trPath" d="M0 0" fill="none" stroke="url(#trGS)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+  s += `<path id="trPath" d="M0 0" fill="none" style="stroke:var(--mut)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
   return `<div class="graph tgraph" id="trGraph"><svg viewBox="0 0 ${GW} ${GH}" preserveAspectRatio="none">${s}</svg>${lb}<i class="gdot" id="trDot"></i></div>`;
 }
 function trRetrace() { const el = $("#trGraph"); if (!el) return; el.outerHTML = trGraphHtml(); trLast = 0; trPath(performance.now()); }
@@ -675,6 +678,8 @@ function trPath(t) {
   path.setAttribute("d", d || "M0 0");
   const dot = $("#trDot"); if (dot) { if (lastPt && pen) { dot.style.left = (lastPt[0] / GW * 100) + "%"; dot.style.top = (lastPt[1] / GH * 100) + "%"; dot.style.opacity = 1; } else dot.style.opacity = 0; }
 }
+// попадание: график коротко вспыхивает бирюзой
+function trHit() { const g = $("#trGraph"); if (!g) return; g.classList.remove("hit"); void g.offsetWidth; g.classList.add("hit"); }
 function trDraw(m) {
   const k = TR.task; if (!k) return;
   const gv = $("#trGv"), md = $("#trMd");
@@ -686,9 +691,10 @@ function trDraw(m) {
     const cls = pcT ? (Math.abs(c) <= tol ? "in" : "near") : pcS ? "prev" : "bad";
     const ea = exp.m + 12 * Math.round((m - exp.m) / 12);
     trKnob(pcT || pcS ? c : Math.max(-50, Math.min(50, (m - ea) * 100)), cls);
+    const pth = $("#trPath"); if (pth) pth.style.stroke = cls === "in" ? "var(--aq)" : cls === "prev" ? "var(--mut)" : "var(--co)";   // попали — бирюза, мимо — коралл
     const ct = (c > 0 ? "+" : c < 0 ? "−" : "") + Math.abs(c) + " ¢";
     if (gv) gv.innerHTML = (c > 0 ? "+" : c < 0 ? "−" : "") + Math.abs(c) + "<small>¢</small>";
-    if (md) { md.innerHTML = pcT ? ct : pcS ? "держите прежний звук" : trHid(k) ? "не тот звук" : "слышу " + nHtml(nName(trNameOf(r))); md.className = "md " + (pcT ? (Math.abs(c) <= tol ? "" : "lo") : "lo"); }
+    if (md) { md.innerHTML = pcT ? ct : pcS ? "держите прежний звук" : trHid(k) ? "не тот звук" : "слышу " + nHtml(nName(trNameOf(r))); md.className = "md " + (pcT ? (Math.abs(c) <= tol ? "ok" : "lo") : pcS ? "" : "lo"); }
     kbDot(trHid(k) ? null : m);
   }
   const t = performance.now(); if (t - trLast < 60) return; trLast = t;
@@ -758,7 +764,6 @@ function renderTrn() {
   let msg = "";
   if (ph === "nomic") msg = "Нет доступа к микрофону. Разрешите его в настройках телефона и нажмите «Начать».";
   else if (ph === "res" && !r.ok) msg = r.quiz ? "♪ звучит задание ещё раз" : k.int && r.code && !r.pcOk ? `Вы спели <b class="co">${esc(r.code === "прима" ? "приму" : r.code)}</b> — нужна <b class="aq">${esc(k.int.code)}</b> · ♪ задание и правильный звук` : "♪ звучит задание и правильный ответ";
-  else if (ph === "res") msg = "♪ правильный вариант для сверки";
   v.innerHTML = `<div class="thd"><button class="tbk" id="trBk">‹ <span>${esc(trTitle())}</span></button><span class="tright">${trSesOn() ? `<button class="tclk${T().ph === "over" ? " over" : ""}" id="trClk" aria-label="Открыть занятие">${trClkTxt()}</button>` : ""}<button class="tmode" id="trMode">${esc(trMdName())} ▾</button><button class="thow sm" id="trHow"><i>?</i></button></span></div>
     <div class="tup">
       <div class="tkn">${trKnobHtml()}</div>
@@ -771,7 +776,7 @@ function renderTrn() {
     </div>
     ${kbHtml()}`;
   kbMount();
-  if (ph === "res" && r.mf != null) { trPath(r.at); trKnob(r.ok || r.pcOk ? r.cents : (r.cents < 0 ? -50 : 50), r.ok ? "ok" : "no"); kbDot(null); }
+  if (ph === "res" && r.mf != null) { trPath(r.at); { const pth = $("#trPath"); if (pth) pth.style.stroke = r.ok ? "var(--aq)" : "var(--co)"; } if (r.ok && performance.now() - r.at < 400) trHit(); trKnob(r.ok || r.pcOk ? r.cents : (r.cents < 0 ? -50 : 50), r.ok ? "ok" : "no"); kbDot(null); }
   else if (ph === "quiz") { trPath(performance.now()); trKnob(TR.lastC || 0, "ok"); }
   else if (ph === "idle" || ph === "pick" || ph === "nomic") $("#trKnob").classList.add("idle");
   trStepsKey = JSON.stringify(trStepsArr());
@@ -1013,7 +1018,18 @@ function trSesStart() {
 const trSesOn = () => T().ph !== "idle";
 const trClkTxt = () => T().ph === "over" ? "время вышло" : mmss(remain()) + (T().paused ? " · пауза" : "");
 // «Завершить»: стоп микрофона и рояля, время занятия записывается в журнал
-function trFinish() { micStop(); pianoStop(); kbAllOff(); TR.phase = "idle"; TR.run = null; renderTrn(); finishWork(); }
+function trFinish() { const run = TR.run; micStop(); pianoStop(); kbAllOff(); TR.phase = "idle"; TR.run = null; renderTrn(); finishWork(); trSummary(run); }
+// Итог упражнения: процент, верно / ошибок / точность, на чём чаще ошибались
+function trSummary(run) {
+  if (!run || !run.n) return;
+  const pc = Math.round(run.ok / run.n * 100), acc = run.cn ? "±" + Math.round(run.cs / run.cn) + "¢" : "—";
+  const top = Object.entries(run.err || {}).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  openSheet(`<div class="tsum"><div class="cap0">Упражнение завершено · ${esc(run.lbl || "")}</div>
+    <div class="pc">${pc}%</div><div class="pl">верных ответов</div>
+    <div class="g3"><div><b class="aq">${run.ok}</b><span>верно</span></div><div><b class="co">${run.n - run.ok}</b><span>ошибок</span></div><div><b>${acc}</b><span>точность</span></div></div>
+    ${top.length ? `<p class="er">Чаще ошибались: <b>${top.map(([k, v]) => esc(k) + " · " + v).join(", ")}</b></p>` : `<p class="er">Без ошибок</p>`}
+    <button class="sbtn" id="smOk">Готово</button></div>`, sh => sh.querySelector("#smOk").onclick = closeSheet);
+}
 setInterval(() => { const el = document.getElementById("trClk"); if (el) { const x = trClkTxt(); if (el.textContent !== x) el.textContent = x; el.classList.toggle("over", T().ph === "over"); } }, 500);
 function trLeave() {
   micStop(); pianoStop(); kbAllOff(); if (["listen", "res", "quiz", "pick"].includes(TR.phase)) { TR.phase = "idle"; if (!TR.task) TR.task = trNewTask(); }
@@ -1084,12 +1100,12 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .tknw.in .kcap{box-shadow:0 0 0 3px var(--accG),0 0 26px var(--acc),inset 0 2px 2px rgba(255,255,255,.6)}
 .tknw.ok .kcap{box-shadow:0 0 0 3px color-mix(in srgb,var(--sg) 45%,transparent),0 0 26px var(--sg),inset 0 2px 2px rgba(255,255,255,.6)}
 .tknw.no .kcap,.tknw.bad .kcap{box-shadow:0 0 0 3px color-mix(in srgb,var(--co) 40%,transparent),0 6px 12px var(--knSh)}
-.tside .cap0.ok{color:var(--sg)}.tside .cap0.no{color:var(--co)}
+.tside .cap0.ok{color:var(--aq)}.tside .cap0.ok~.big{color:var(--aq)}.tside .cap0.no{color:var(--co)}
 .tside .big{font:500 min(58px,15vw)/.95 var(--serif);font-variant-numeric:lining-nums;margin-top:2px;max-width:100%;overflow-wrap:anywhere}
 .tside .big.sm{font-size:min(34px,9vw)}
 .tside .big sub,.tside .big sup{font-size:.4em}
 .tside .md{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;min-height:20px}
-.tside .md.ok{color:var(--sg)}.tside .md.lo{color:var(--co)}
+.tside .md.ok{color:var(--aq)}.tside .md.lo{color:var(--co)}
 .tside .tr{font-size:11.5px;font-weight:700;color:var(--acc);margin-top:4px;line-height:1.3}
 .tside .tr b{font-variant-numeric:tabular-nums}
 .tside .hold{width:96px;height:3px;border-radius:2px;background:var(--line2);margin-top:8px;overflow:hidden}.tside .hold i{display:block;height:100%;width:0;background:var(--acc)}
@@ -1101,7 +1117,16 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .tsteps{grid-template-columns:repeat(3,1fr)}
 .tsteps span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
 .tsteps .td{color:var(--acc);font-weight:800}.tsteps .dn{color:var(--sg)}.tsteps .no{color:var(--co);font-weight:800}
-.tsub{font-size:11.5px;color:var(--mut);text-align:center;margin-top:8px;line-height:1.35}.tsub b{color:var(--txt2)}
+.tsub{font-size:15px;color:var(--txt2);text-align:center;margin-top:10px;line-height:1.35}.tsub b{color:var(--txt);font-weight:700}
+.tgraph{transition:box-shadow .5s}.tgraph.hit{box-shadow:0 0 0 2px var(--aq),0 0 18px var(--aqG);transition:none}
+.tgraph .lb.got{color:var(--aq);font-weight:700}
+.tsum{text-align:center}.tsum .cap0{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.tsum .pc{font:600 72px/1 var(--serif);color:var(--aq);margin-top:14px}.tsum .pl{font-size:13px;color:var(--mut)}
+.tsum .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+.tsum .g3 div{border:1px solid var(--line2);border-radius:14px;padding:10px 4px;background:var(--surf)}
+.tsum .g3 b{display:block;font:600 30px/1.1 var(--serif)}.tsum .g3 span{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.tsum b.aq{color:var(--aq)}.tsum b.co{color:var(--co)}
+.tsum .er{font-size:13px;color:var(--mut);margin:16px 0 14px}.tsum .er b{color:var(--co)}
 .tmsg2{font-size:12px;color:var(--mut);text-align:center;min-height:16px;margin-top:4px;line-height:1.35}.tmsg2 b{font-size:13px}.tmsg2 small{font-size:11px}
 .tmsg2 .co{color:var(--co)}.tmsg2 .aq{color:var(--aq)}
 .tquiz{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
