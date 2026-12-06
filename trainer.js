@@ -49,7 +49,9 @@ const pianoOut = (g, m) => { const p = pianoPan(m); if (p) g.connect(p).connect(
 const pianoNear = m => +Object.keys(PSMP).reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a);
 let PIANO_END = 0;   // до какого момента звучит рояль (микрофон в это время не слушаем)
 const PV = [];       // звучащие ноты — чтобы оборвать при новом задании
-function pianoStop() { if (!AC) return; const t = AC.currentTime; PV.splice(0).forEach(([s, g]) => { try { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .04); s.stop(t + .3); } catch (e) {} }); PIANO_END = 0; }
+// мягко погасить звук с текущей громкости (без скачка — скачок громкости слышен как щелчок)
+const fadeOut = (g, t, tc) => { const p = g.gain; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); } p.setTargetAtTime(0, t, tc); };
+function pianoStop() { if (!AC) return; const t = AC.currentTime; PV.splice(0).forEach(([s, g]) => { try { fadeOut(g, t, .04); s.stop(t + .3); } catch (e) {} }); PIANO_END = 0; }
 // Играть звуки: list = [[midi, через сколько секунд]]; dur — длина каждого
 async function pianoPlay(list, dur = 1.1, noFlash = false) {
   unlockAudio(); if (!AC) return;
@@ -61,8 +63,8 @@ async function pianoPlay(list, dur = 1.1, noFlash = false) {
     const s = AC.createBufferSource(), g = AC.createGain(), t = t0 + at;
     s.buffer = b; s.playbackRate.value = Math.pow(2, (m - pianoNear(m)) / 12);
     // та же клавиша ещё звучит — мягко гасим её (без щелчка)
-    if (at === 0) PV.filter(v => v[2] === m).forEach(([s2, g2]) => { try { g2.gain.cancelScheduledValues(t); g2.gain.setTargetAtTime(0, t, .03); s2.stop(t + .25); } catch (e) {} });
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006);   // плавное начало — без щелчка
+    if (at === 0) PV.filter(v => v[2] === m).forEach(([s2, g2]) => { try { fadeOut(g2, t, .03); s2.stop(t + .25); } catch (e) {} });
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012);   // плавное начало — без щелчка
     g.gain.setValueAtTime(vol, t + dur); g.gain.setTargetAtTime(0, t + dur, .09);
     s.connect(g); pianoOut(g, m); s.start(t); s.stop(t + dur + .7);
     PV.push([s, g, m]); s.onended = () => { const k = PV.findIndex(v => v[0] === s); if (k >= 0) PV.splice(k, 1); };
@@ -838,7 +840,7 @@ function kbNoteOff(m) {
   const v = KBV[m]; if (!v) return;
   delete KBV[m];
   const el = kbKeyEl(m); if (el) el.classList.remove("pl");
-  if (v.g && AC) { const t = AC.currentTime; try { v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.setTargetAtTime(0, t, .06); v.s.stop(t + .5); } catch (e) {} }
+  if (v.g && AC) { const t = AC.currentTime; try { fadeOut(v.g, t, .06); v.s.stop(t + .5); } catch (e) {} }
   if (!Object.keys(KBV).length) KB_END = performance.now() + 500;
 }
 const kbAllOff = () => Object.keys(KBV).forEach(m => kbNoteOff(+m));
