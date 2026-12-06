@@ -770,7 +770,7 @@ function renderTrn() {
     <div class="tup">
       <div class="tkn">${trKnobHtml()}</div>
       <div class="tside" id="trSide">${trSideHtml()}</div>
-      <div class="tgr"><div class="gh"><span class="cap0">Линия · <em>голос</em></span><span class="gv" id="trGv">—</span></div>
+      <div class="tgr"><div class="gh"><span class="cap0">Интонация</span><span class="gv" id="trGv">—</span></div>
         ${trGraphHtml()}${trStepsHtml()}${quiz}
         <p class="tsub">${k ? k.l1 + (k.l2 ? " · " + esc(k.l2) : "") : "&nbsp;"}</p>
         <div class="tmsg2" id="trMsg">${msg}</div></div>
@@ -1108,8 +1108,8 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .tside .cap0{font-size:10.5px;letter-spacing:.16em;line-height:14px;min-height:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .tside .cap0.bot{color:var(--mut)}.tside .cap0 b{font-weight:800}
 .tside .cap0.ok,.tside .cap0.bot.ok{color:var(--aq)}.tside .cap0.ok~.big{color:var(--aq)}.tside .cap0.no,.tside .cap0.bot.lo{color:var(--co)}.tside .cap0.no~.big{color:var(--co)}
-.tside .big{font:500 min(58px,15vw)/1 var(--serif);height:min(52px,14vw);display:flex;align-items:center;justify-content:center;font-variant-numeric:lining-nums;max-width:100%;white-space:nowrap}
-.tside .big.sm{font-size:min(34px,9vw)}
+.tside .big{font:200 min(50px,13vw)/1 var(--sans);letter-spacing:.01em;height:min(52px,14vw);display:flex;align-items:center;justify-content:center;font-variant-numeric:lining-nums;max-width:100%;white-space:nowrap}
+.tside .big.sm{font-size:min(30px,8vw)}
 .tside .big sub,.tside .big sup{font-size:.4em}
 .tside .md{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;min-height:20px}
 .tside .md.ok{color:var(--aq)}.tside .md.lo{color:var(--co)}
