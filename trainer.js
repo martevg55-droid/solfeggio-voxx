@@ -621,7 +621,7 @@ const trBigTxt = x => TR.task.md === "ear" && TR.phase !== "res" ? (TR.task.qd ?
 function trSideHtml() {
   const k = TR.task, r = TR.res, ph = TR.phase, tm = trTimer();
   const plain = h => String(h).replace(/<[^>]+>/g, "");
-  const box = (top, big, bot, c, botId, hold) => `<span class="cap0 ${c || ""}">${top}</span><span class="big ${plain(big).length > 5 ? "sm" : ""}">${big}</span>` +
+  const box = (top, big, bot, c, botId, hold) => `<span class="cap0 ${c || ""}">${top}</span><span class="big ${plain(big).length > 5 ? "sm" : ""}"><span class="bi">${big}</span></span>` +
     `<span class="cap0 bot ${botId ? "" : c === "ok" ? "ok" : ""}"${botId ? ` id="${botId}"` : ""}>${bot || "&nbsp;"}</span><span class="hold${hold ? "" : " off"}"><i id="${hold ? "trHold" : ""}"></i></span>`;
   const tmr = tm ? `без ошибки <b id="trTm">${mmss(TR.clean0 && ph !== "idle" ? now() - TR.clean0 : 0)}</b> / 2:00` : "";
   if (!k) return box("Задание", "…");
@@ -639,7 +639,21 @@ function trSideHtml() {
   if (r.pcOk) return box("Неточно", nHtml(nName(r.exp.n)), (sc < 0 ? "ниже" : "выше") + " на " + Math.abs(sc) + " ¢", "no");
   return box("Не та нота", nHtml(nName(r.sung)), "нужно " + nHtml(nName(r.exp.n)), "no");
 }
-function trSide() { const el = $("#trSide"); if (el) el.innerHTML = trSideHtml(); }
+function trSide() { const el = $("#trSide"); if (el) el.innerHTML = trSideHtml(); trInk(); }
+// Нота — по центру самих букв: у «си», «ми» нет выносных элементов, и без поправки они садятся ниже середины
+const trCv = document.createElement("canvas").getContext("2d");
+function trInk() {
+  const b = $("#trSide .big"), s = b && b.querySelector(".bi"); if (!s) return;
+  s.style.transform = "";
+  const cs = getComputedStyle(b); trCv.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+  const m = trCv.measureText(s.textContent);
+  if (m.fontBoundingBoxAscent == null || !(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent)) return;
+  const r = s.getBoundingClientRect(), bx = b.getBoundingClientRect();
+  const base = r.top + (r.height - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
+  const ink = base - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+  s.style.transform = `translateY(${(bx.top + bx.height / 2 - ink).toFixed(1)}px)`;
+}
+if (document.fonts) document.fonts.ready.then(() => trInk());
 
 /* ---------- Линия голоса ---------- */
 const GW = 320, GH = 96;
@@ -777,7 +791,7 @@ function renderTrn() {
       <div class="act tact">${B("trKbT", TICO.kb, "Клавиатура", S.set.kbOn !== false ? "on" : "")}${second}${main}${trSesOn() && ph !== "idle" && ph !== "nomic" ? B("trFin", TICO.flag, "Завершить занятие") : ""}</div>
     </div>
     ${kbHtml()}`;
-  kbMount();
+  kbMount(); trInk();
   if (ph === "res" && r.mf != null) { trPath(r.at); { const pth = $("#trPath"); if (pth) pth.style.stroke = r.ok ? "var(--aq)" : "var(--co)"; } if (r.ok && performance.now() - r.at < 400) trHit(); trKnob(r.ok || r.pcOk ? r.cents : (r.cents < 0 ? -50 : 50), r.ok ? "ok" : "no"); kbDot(null); }
   else if (ph === "quiz") { trPath(performance.now()); trKnob(TR.lastC || 0, "ok"); }
   else if (ph === "idle" || ph === "pick" || ph === "nomic") $("#trKnob").classList.add("idle");
@@ -1105,11 +1119,11 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .tknw.in .kcap{box-shadow:0 0 0 3px var(--accG),0 0 26px var(--acc),inset 0 2px 2px rgba(255,255,255,.6)}
 .tknw.ok .kcap{box-shadow:0 0 0 3px color-mix(in srgb,var(--aq) 45%,transparent),0 0 26px var(--aq),inset 0 2px 2px rgba(255,255,255,.6)}
 .tknw.no .kcap,.tknw.bad .kcap{box-shadow:0 0 0 3px color-mix(in srgb,var(--co) 40%,transparent),0 6px 12px var(--knSh)}
-.tside .cap0{font-size:10.5px;letter-spacing:.16em;line-height:14px;min-height:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tside .cap0{font-size:10.5px;letter-spacing:.16em;padding-left:.16em;line-height:14px;min-height:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .tside .cap0.bot{color:var(--mut)}.tside .cap0 b{font-weight:800}
 .tside .cap0.ok,.tside .cap0.bot.ok{color:var(--aq)}.tside .cap0.ok~.big{color:var(--aq)}.tside .cap0.no,.tside .cap0.bot.lo{color:var(--co)}.tside .cap0.no~.big{color:var(--co)}
-.tside .big{font:200 min(50px,13vw)/1 var(--sans);letter-spacing:.01em;height:min(52px,14vw);display:flex;align-items:center;justify-content:center;font-variant-numeric:lining-nums;max-width:100%;white-space:nowrap}
-.tside .big.sm{font-size:min(30px,8vw)}
+.tside .big{font:500 min(60px,16vw)/1 var(--serif);height:min(52px,14vw);display:flex;align-items:center;justify-content:center;font-variant-numeric:lining-nums;max-width:100%;white-space:nowrap}
+.tside .big.sm{font-size:min(34px,9vw)}.tside .bi{display:inline-block;line-height:1}
 .tside .big sub,.tside .big sup{font-size:.4em}
 .tside .md{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;min-height:20px}
 .tside .md.ok{color:var(--aq)}.tside .md.lo{color:var(--co)}
