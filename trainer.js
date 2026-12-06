@@ -43,6 +43,9 @@ function pianoBuf(sm) {
     .then(b => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).catch(e => { delete PBUF[sm]; throw e; }));
 }
 function pianoPreload(ms) { unlockAudio(); if (!AC) return; ms.forEach(m => pianoBuf(pianoNear(m)).catch(() => {})); }
+// стерео: низкие ноты чуть левее, высокие правее — как сидишь за роялем
+const pianoPan = m => { if (!AC.createStereoPanner) return null; const p = AC.createStereoPanner(); p.pan.value = Math.max(-.5, Math.min(.5, (m - 62) / 36)); return p; };
+const pianoOut = (g, m) => { const p = pianoPan(m); if (p) g.connect(p).connect(MASTER); else g.connect(MASTER); };
 const pianoNear = m => +Object.keys(PSMP).reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a);
 let PIANO_END = 0;   // до какого момента звучит рояль (микрофон в это время не слушаем)
 const PV = [];       // звучащие ноты — чтобы оборвать при новом задании
@@ -61,7 +64,7 @@ async function pianoPlay(list, dur = 1.1, noFlash = false) {
     if (at === 0) PV.filter(v => v[2] === m).forEach(([s2, g2]) => { try { g2.gain.cancelScheduledValues(t); g2.gain.setTargetAtTime(0, t, .03); s2.stop(t + .25); } catch (e) {} });
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006);   // плавное начало — без щелчка
     g.gain.setValueAtTime(vol, t + dur); g.gain.setTargetAtTime(0, t + dur, .09);
-    s.connect(g).connect(MASTER); s.start(t); s.stop(t + dur + .7);
+    s.connect(g); pianoOut(g, m); s.start(t); s.stop(t + dur + .7);
     PV.push([s, g, m]); s.onended = () => { const k = PV.findIndex(v => v[0] === s); if (k >= 0) PV.splice(k, 1); };
   });
   if (!noFlash) list.forEach(([m, at]) => setTimeout(() => kbFlash(m, dur * 1000), at * 1000 + 30));   // подсветка клавиш
@@ -828,7 +831,7 @@ async function kbNoteOn(m) {
   const s = AC.createBufferSource(), g = AC.createGain(), t = AC.currentTime + .01, vol = .8 * (S.set.vol || .7) / .7;
   s.buffer = b; s.playbackRate.value = Math.pow(2, (m - pianoNear(m)) / 12);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006);
-  s.connect(g).connect(MASTER); s.start(t);
+  s.connect(g); pianoOut(g, m); s.start(t);
   v.s = s; v.g = g; s.onended = () => { if (KBV[m] === v) kbNoteOff(m); };
 }
 function kbNoteOff(m) {
