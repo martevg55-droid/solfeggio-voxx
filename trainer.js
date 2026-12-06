@@ -617,25 +617,27 @@ function trNameOf(r) {
   return nMk(r);
 }
 const trBigTxt = x => TR.task.md === "ear" && TR.phase !== "res" ? (TR.task.qd ? TR.task.cd : "?") : TR.task.md === "echo" && TR.phase !== "res" ? "♪" : x.show || x.rep ? nHtml(nName(x.n)) : x.lbl ? esc(x.lbl) : TR.task.int ? TR.task.big : nHtml(nName(x.n));
+// Правая колонка — всегда три строки: подпись · нота (одного размера) · нижняя строка (тем же шрифтом, что подпись)
 function trSideHtml() {
   const k = TR.task, r = TR.res, ph = TR.phase, tm = trTimer();
-  const streak = tm ? `<span class="tr">без ошибки <b id="trTm">${mmss(TR.clean0 && ph !== "idle" ? now() - TR.clean0 : 0)}</b> / 2:00</span>` : "";   // счёт — в итоге после «Завершить»
-  const lab = (t, c) => `<span class="cap0 ${c || ""}">${t}</span>`;
-  if (!k) return lab("Задание") + `<span class="big">…</span>`;
-  if (ph === "pick") return lab("Сыграйте") + `<span class="big">${nHtml(nName(k.find.n))}</span><span class="tr">${nHtml(nOct(k.find.m))} · потом ${k.big}</span>`;
-  if (ph === "idle" || ph === "nomic") return lab("Задание") + `<span class="big ${k.big.length > 5 ? "sm" : ""}">${k.big}</span>` + streak;
+  const plain = h => String(h).replace(/<[^>]+>/g, "");
+  const box = (top, big, bot, c, botId, hold) => `<span class="cap0 ${c || ""}">${top}</span><span class="big ${plain(big).length > 5 ? "sm" : ""}">${big}</span>` +
+    `<span class="cap0 bot ${botId ? "" : c === "ok" ? "ok" : ""}"${botId ? ` id="${botId}"` : ""}>${bot || "&nbsp;"}</span><span class="hold${hold ? "" : " off"}"><i id="${hold ? "trHold" : ""}"></i></span>`;
+  const tmr = tm ? `без ошибки <b id="trTm">${mmss(TR.clean0 && ph !== "idle" ? now() - TR.clean0 : 0)}</b> / 2:00` : "";
+  if (!k) return box("Задание", "…");
+  if (ph === "pick") return box("Сыграйте", nHtml(nName(k.find.n)), nHtml(nOct(k.find.m)));
+  if (ph === "idle" || ph === "nomic") return box("Задание", k.big, tmr);
   if (ph === "listen") {
     const x = k.seq[TR.pos], first = TR.pos === 0;
     const t = x.rep ? "Повторите" : trHid(k) ? (k.seq.length > 1 ? "Повторите " + (TR.pos + 1) + "-й" : "Повторите") : k.md === "rev" && k.int ? "Найдите начало" : k.md === "mind" && first ? "Постройте в уме" : "Спойте";
-    return lab(t) + `<span class="big ${trBigTxt(x).length > 6 ? "sm" : ""}">${trBigTxt(x)}</span><span class="md" id="trMd">&nbsp;</span><span class="hold"><i id="trHold"></i></span>`;
+    return box(t, trBigTxt(x), "", "", "trMd", 1);
   }
-  if (ph === "quiz") return lab("Ответьте") + `<span class="big">?</span><span class="tr">${esc(k.quiz[TR.qi].q)}</span>`;
+  if (ph === "quiz") return box("Ответьте", "?", esc(k.quiz[TR.qi].q));
   const sc = r.cents || 0, ct = (sc > 0 ? "+" : sc < 0 ? "−" : "") + Math.abs(sc) + " ¢";
-  if (r.ok) { const x = k.seq[k.seq.length - 1]; return lab("Верно ✓", "ok") + `<span class="big">${nHtml(nName(x.n))}</span><span class="md ok">${ct}${Math.abs(sc) <= 10 ? " · точно" : ""}</span>` + streak; }
-  if (r.quiz) return lab("Не тот ответ", "no") + `<span class="big sm">${esc(r.quiz.opts[r.quiz.a])}</span><span class="tr">вы выбрали «${esc(r.quiz.opts[r.pick])}»</span>`;
-  if (r.pcOk) return lab("Неточно", "no") + `<span class="big">${nHtml(nName(r.exp.n))}</span><span class="md lo">${sc < 0 ? "ниже" : "выше"} на ${Math.abs(sc)} ¢</span><span class="tr">допуск ±${trTol()} ¢ · серия заново</span>`;
-  return lab("Не та нота", "no") + `<span class="big">${nHtml(nName(r.sung))}</span><span class="md lo">нужно ${nHtml(nName(r.exp.n))}</span>` +
-    (k.int && TR.pos === k.seq.length - 1 ? `<span class="tr">серия заново</span>` : `<span class="tr">ошибка на ${TR.pos + 1}-м звуке</span>`);
+  if (r.ok) { const x = k.seq[k.seq.length - 1]; return box("Верно ✓", nHtml(nName(x.n)), tm ? tmr : ct, "ok"); }
+  if (r.quiz) return box("Не тот ответ", esc(r.quiz.opts[r.quiz.a]), "вы выбрали " + esc(r.quiz.opts[r.pick]), "no");
+  if (r.pcOk) return box("Неточно", nHtml(nName(r.exp.n)), (sc < 0 ? "ниже" : "выше") + " на " + Math.abs(sc) + " ¢", "no");
+  return box("Не та нота", nHtml(nName(r.sung)), "нужно " + nHtml(nName(r.exp.n)), "no");
 }
 function trSide() { const el = $("#trSide"); if (el) el.innerHTML = trSideHtml(); }
 
@@ -683,7 +685,7 @@ function trHit() { const g = $("#trGraph"); if (!g) return; g.classList.remove("
 function trDraw(m) {
   const k = TR.task; if (!k) return;
   const gv = $("#trGv"), md = $("#trMd");
-  if (m == null) { trKnob(null, ""); if (gv) gv.innerHTML = "—"; if (md) { md.innerHTML = "&nbsp;"; md.className = "md"; } kbDot(null); }
+  if (m == null) { trKnob(null, ""); if (gv) gv.innerHTML = "—"; if (md) { md.innerHTML = "&nbsp;"; md.className = "cap0 bot"; } kbDot(null); }
   else {
     const r = Math.round(m), c = Math.round((m - r) * 100), tol = trTol(), exp = k.seq[TR.pos] || k.seq[k.seq.length - 1];
     const prev = TR.pos > 0 ? k.seq[TR.pos - 1] : k.anchor;
@@ -694,7 +696,7 @@ function trDraw(m) {
     const pth = $("#trPath"); if (pth) pth.style.stroke = cls === "in" ? "var(--aq)" : cls === "prev" ? "var(--mut)" : "var(--co)";   // попали — бирюза, мимо — коралл
     const ct = (c > 0 ? "+" : c < 0 ? "−" : "") + Math.abs(c) + " ¢";
     if (gv) gv.innerHTML = (c > 0 ? "+" : c < 0 ? "−" : "") + Math.abs(c) + "<small>¢</small>";
-    if (md) { md.innerHTML = pcT ? ct : pcS ? "держите прежний звук" : trHid(k) ? "не тот звук" : "слышу " + nHtml(nName(trNameOf(r))); md.className = "md " + (pcT ? (Math.abs(c) <= tol ? "ok" : "lo") : pcS ? "" : "lo"); }
+    if (md) { md.innerHTML = pcT ? ct : pcS ? "прежний звук" : trHid(k) ? "не тот звук" : "слышу " + nHtml(nName(trNameOf(r))); md.className = "cap0 bot " + (pcT ? (Math.abs(c) <= tol ? "ok" : "lo") : pcS ? "" : "lo"); }
     kbDot(trHid(k) ? null : m);
   }
   const t = performance.now(); if (t - trLast < 60) return; trLast = t;
@@ -795,6 +797,8 @@ function renderTrn() {
     if (TR.phase === "res" && TR.res && TR.res.ok) TR.again = true;
     trGo(true);
   });
+  // касание золотой крутилки = главная кнопка (старт, дальше, ещё раз); пока поёте — ничего
+  { const kn = v.querySelector("#trKnob"); if (kn) kn.onclick = () => { const sel = ph === "idle" || ph === "nomic" ? "#trStart" : ph === "res" ? (TR.res && TR.res.ok ? "#trNext" : "#trAgain") : ""; const b = sel && v.querySelector(sel); if (b) b.click(); }; }
   on("#trKbT", () => { S.set.kbOn = S.set.kbOn === false; save(); renderTrn(); });
   on("#trSkip", () => { TR.streak = 0; trGo(false); });
   on("#trNext", () => trGo(false));
@@ -1089,8 +1093,9 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .tup{flex:1 0 auto}
 .tup .tkn,.tup .tside{display:inline-flex;vertical-align:middle}
 .tup .tkn{margin-top:10px}
-.tup .tside{width:calc(100% - min(176px,46vw) - 8px);flex-direction:column;align-items:flex-end;text-align:right;gap:2px;margin-top:10px;min-width:0}
-.tknw{width:min(176px,46vw)}
+/* правая колонка: нота — на уровне центра крутилки, подпись и нижняя строка — на равном расстоянии (12 px) */
+.tup .tside{width:calc(100% - min(176px,46vw) - 8px);flex-direction:column;align-items:center;text-align:center;gap:12px;margin-top:10px;min-width:0;position:relative}
+.tknw{width:min(176px,46vw);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tknw .sc span{position:absolute;font-size:10px;color:var(--acc);opacity:.55;transform:translate(-50%,-50%);font-variant-numeric:tabular-nums}
 .tknw .kcap{transition:transform .09s linear}
 .tknw .kmic{position:absolute;inset:0;display:none;place-items:center;z-index:1}
@@ -1098,17 +1103,19 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .tknw.idle .kmic{display:grid}.tknw.idle .kcap i{display:none}
 #trArc.in,#trArc.ok{stroke:var(--acc)}#trArc.near{stroke:var(--acc);opacity:.6}#trArc.bad,#trArc.no{stroke:var(--co)}#trArc.prev{stroke:var(--mut)}
 .tknw.in .kcap{box-shadow:0 0 0 3px var(--accG),0 0 26px var(--acc),inset 0 2px 2px rgba(255,255,255,.6)}
-.tknw.ok .kcap{box-shadow:0 0 0 3px color-mix(in srgb,var(--sg) 45%,transparent),0 0 26px var(--sg),inset 0 2px 2px rgba(255,255,255,.6)}
+.tknw.ok .kcap{box-shadow:0 0 0 3px color-mix(in srgb,var(--aq) 45%,transparent),0 0 26px var(--aq),inset 0 2px 2px rgba(255,255,255,.6)}
 .tknw.no .kcap,.tknw.bad .kcap{box-shadow:0 0 0 3px color-mix(in srgb,var(--co) 40%,transparent),0 6px 12px var(--knSh)}
-.tside .cap0.ok{color:var(--aq)}.tside .cap0.ok~.big{color:var(--aq)}.tside .cap0.no{color:var(--co)}
-.tside .big{font:500 min(58px,15vw)/.95 var(--serif);font-variant-numeric:lining-nums;margin-top:2px;max-width:100%;overflow-wrap:anywhere}
+.tside .cap0{font-size:10.5px;letter-spacing:.16em;line-height:14px;min-height:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tside .cap0.bot{color:var(--mut)}.tside .cap0 b{font-weight:800}
+.tside .cap0.ok,.tside .cap0.bot.ok{color:var(--aq)}.tside .cap0.ok~.big{color:var(--aq)}.tside .cap0.no,.tside .cap0.bot.lo{color:var(--co)}.tside .cap0.no~.big{color:var(--co)}
+.tside .big{font:500 min(58px,15vw)/1 var(--serif);height:min(52px,14vw);display:flex;align-items:center;justify-content:center;font-variant-numeric:lining-nums;max-width:100%;white-space:nowrap}
 .tside .big.sm{font-size:min(34px,9vw)}
 .tside .big sub,.tside .big sup{font-size:.4em}
 .tside .md{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;min-height:20px}
 .tside .md.ok{color:var(--aq)}.tside .md.lo{color:var(--co)}
 .tside .tr{font-size:11.5px;font-weight:700;color:var(--acc);margin-top:4px;line-height:1.3}
 .tside .tr b{font-variant-numeric:tabular-nums}
-.tside .hold{width:96px;height:3px;border-radius:2px;background:var(--line2);margin-top:8px;overflow:hidden}.tside .hold i{display:block;height:100%;width:0;background:var(--acc)}
+.tside .hold{position:absolute;left:50%;bottom:-12px;margin-left:-40px;width:80px;height:2px;border-radius:2px;background:var(--line2);overflow:hidden}.tside .hold.off{visibility:hidden}.tside .hold i{display:block;height:100%;width:0;background:var(--acc)}
 .tgr .gh{display:flex;justify-content:space-between;align-items:flex-end;padding:0 2px 6px;margin-top:12px}
 .tgr .gv{font:300 22px var(--sans);line-height:1;font-variant-numeric:tabular-nums}.tgr .gv small{font-size:11px;color:var(--mut);margin-left:3px}
 .tgraph{height:96px}
@@ -1116,7 +1123,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .tgraph .gdot{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--txt);box-shadow:0 0 0 3px var(--accG);opacity:0}
 .tsteps{grid-template-columns:repeat(3,1fr)}
 .tsteps span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
-.tsteps .td{color:var(--acc);font-weight:800}.tsteps .dn{color:var(--sg)}.tsteps .no{color:var(--co);font-weight:800}
+.tsteps .td{color:var(--acc);font-weight:800}.tsteps .dn{color:var(--aq)}.tsteps .no{color:var(--co);font-weight:800}
 .tsub{font-size:15px;color:var(--txt2);text-align:center;margin-top:10px;line-height:1.35}.tsub b{color:var(--txt);font-weight:700}
 .tgraph{transition:box-shadow .5s}.tgraph.hit{box-shadow:0 0 0 2px var(--aq),0 0 18px var(--aqG);transition:none}
 .tgraph .lb.got{color:var(--aq);font-weight:700}
@@ -1182,7 +1189,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #app.trnx #v-trn{padding:8px 18px 0}
   #app.trnx .tup{display:grid;grid-template-columns:auto minmax(100px,140px) 1fr auto;align-items:center;gap:6px 16px}
   #app.trnx .tup .tkn,#app.trnx .tup .tside{margin-top:4px;width:auto}
-  #app.trnx .tside{align-items:flex-start;text-align:left}
+  #app.trnx .tside{align-items:flex-start;text-align:left}#app.trnx .tside .big{justify-content:flex-start}#app.trnx .tside .hold{left:0;margin-left:0}
   #app.trnx .tside .big{font-size:44px}
   #app.trnx .tknw{width:min(140px,34vh)}
   #app.trnx .tgr .gh{margin-top:0}
