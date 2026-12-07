@@ -92,17 +92,18 @@ const ESEC = [
     opts: [["dir", "Как звучит", [["h", "вместе"], ["u", "снизу вверх"], ["d", "сверху вниз"]], ["u"], true],
       ["ans", "Ответ", [["name", "только название"], ["sing", "название и спеть"]], ["name"], false]],
     gen(o) {
-      const c = rnd(o.items), semi = TIV[c][1], dir = rnd(o.dir), a = 52 + Math.floor(Math.random() * (72 - semi - 52));
-      const play = dir === "h" ? [[a, 0], [a + semi, 0]] : dir === "u" ? [[a, 0], [a + semi, .85]] : [[a + semi, 0], [a, .85]];
-      return {a: c, play: () => pianoPlay(play, 1.1, true)};
+      const c = rnd(o.items), dir = rnd(o.dir), a = 52 + Math.floor(Math.random() * (72 - 12 - 52));
+      // от того же нижнего звука — так любой вариант можно сравнить с заданием
+      const mk = c => () => { const semi = TIV[c][1]; pianoPlay(dir === "h" ? [[a, 0], [a + semi, 0]] : dir === "u" ? [[a, 0], [a + semi, .85]] : [[a + semi, 0], [a, .85]], 1.1, true); };
+      return {a: c, play: mk(c), hear: id => mk(id)()};
     }},
   {id: "ch", grp: 0, t: "Аккорды", s: "трезвучия и обращения", sy: "Б" + eSub("3", "5"),
     items: ECH.map(c => [c[0], c[1]]), def: ["Б53", "М53"],
     opts: [["dir", "Как звучит", [["h", "вместе"], ["u", "снизу вверх"], ["d", "сверху вниз"]], ["h"], true]],
     gen(o) {
-      const id = rnd(o.items), iv = ECH.find(c => c[0] === id)[2], b = 50 + Math.floor(Math.random() * 14), dir = rnd(o.dir);
-      const ms = iv.map(x => b + x), play = dir === "h" ? ms.map(m => [m, 0]) : (dir === "u" ? ms : ms.slice().reverse()).map((m, i) => [m, i * .55]);
-      return {a: id, play: () => pianoPlay(play, dir === "h" ? 1.4 : 1, true)};
+      const id = rnd(o.items), b = 50 + Math.floor(Math.random() * 14), dir = rnd(o.dir);
+      const mk = id => () => { const ms = ECH.find(c => c[0] === id)[2].map(x => b + x); pianoPlay(dir === "h" ? ms.map(m => [m, 0]) : (dir === "u" ? ms : ms.slice().reverse()).map((m, i) => [m, i * .55]), dir === "h" ? 1.4 : 1, true); };
+      return {a: id, play: mk(id), hear: x => mk(x)()};
     }},
   {id: "lad", grp: 0, t: "Лад", s: "мажор и виды минора", sy: "♮",
     items: ELAD, def: ["maj", "nat"],
@@ -110,25 +111,26 @@ const ESEC = [
     gen(o) {
       const sc = rnd(o.items), t = 55 + Math.floor(Math.random() * 7), dir = rnd(o.dir);
       // мелодический минор: вверх — повышенные VI и VII, вниз — натуральный; чтобы различать, звучит всегда вверх
-      const sx = sc === "mel" ? ESCL.mel : ESCL[sc], ms = sx.map(x => t + x).concat([t + 12]);
-      const seq = dir === "d" && sc !== "mel" ? ms.slice().reverse() : ms;
-      return {a: sc, play: () => pianoPlay(seq.map((m, i) => [m, i * .42]), .55, true)};
+      const mk = sc => () => { const ms = ESCL[sc].map(x => t + x).concat([t + 12]), seq = dir === "d" && sc !== "mel" ? ms.slice().reverse() : ms; pianoPlay(seq.map((m, i) => [m, i * .42]), .55, true); };
+      return {a: sc, play: mk(sc), hear: x => mk(x)()};
     }},
   {id: "st", grp: 0, t: "Ступени", s: "после оборота в ладу", sy: "I–V",
     items: ROM.map(r => [r, r]), def: ["I", "III", "V"],
     opts: [["lad", "Лад", [["maj", "мажор"], ["min", "минор"]], ["maj"], true]],
     gen(o) {
       const sc = rnd(o.lad), tn = eTonic(), d = ROM.indexOf(rnd(o.items));
-      const cs = eProg(["T", "S", "D", "T"], sc, tn), m0 = tn + 12 + eDeg(sc, d), m = m0 < 57 ? m0 + 12 : m0;
-      return {a: ROM[d], play: () => { ePlayChords(cs, .8, .75); pianoPlay([[m, cs.length * .8 + .5]], 1.4, true); }};
+      const cs = eProg(["T", "S", "D", "T"], sc, tn), mOf = d => { const m0 = tn + 12 + eDeg(sc, d); return m0 < 57 ? m0 + 12 : m0; };
+      // сравнение: тоника и выбранная ступень
+      return {a: ROM[d], play: () => { ePlayChords(cs, .8, .75); pianoPlay([[mOf(d), cs.length * .8 + .5]], 1.4, true); },
+        hear: x => { ePlayChords([cs[0]], .8, .75); pianoPlay([[mOf(ROM.indexOf(x)), .9]], 1.4, true); }};
     }},
   {id: "sep", grp: 1, t: "Виды септаккордов", s: "б. маж., м. маж., м. мин., м. ум., ум.", sy: "7",
     items: ESEPT.map(c => [c[0], c[1]]), def: ["bmaj", "mmaj", "mmin", "mum", "um"],
     opts: [["dir", "Как звучит", [["h", "вместе"], ["u", "снизу вверх"]], ["h"], true]],
     gen(o) {
-      const id = rnd(o.items), iv = ESEPT.find(c => c[0] === id)[2], b = 48 + Math.floor(Math.random() * 12), dir = rnd(o.dir);
-      const play = iv.map((x, i) => [b + x, dir === "h" ? 0 : i * .5]);
-      return {a: id, play: () => pianoPlay(play, dir === "h" ? 1.5 : 1, true)};
+      const id = rnd(o.items), b = 48 + Math.floor(Math.random() * 12), dir = rnd(o.dir);
+      const mk = id => () => pianoPlay(ESEPT.find(c => c[0] === id)[2].map((x, i) => [b + x, dir === "h" ? 0 : i * .5]), dir === "h" ? 1.5 : 1, true);
+      return {a: id, play: mk(id), hear: x => mk(x)()};
     }},
   {id: "sl", grp: 1, t: "Септаккорды в ладу", s: "D₇, II₇, IV₇, VII₇ и обращения", sy: "D" + eSub("5", "6"),
     items: ESL.map(c => [c, lbH(c)]), def: ["D₇", "II₇", "VII₇"],
@@ -139,15 +141,15 @@ const ESEC = [
       // сначала тоника, затем септаккорд; после ответа — разрешение
       const RESL = {"D₇": ["T"], "D₆₅": ["T"], "D₄₃": ["T"], "D₂": ["T₆"], "II₇": ["D"], "II₆₅": ["D"], "II₄₃": ["K₆⁴", "D"], "II₂": ["D₇"], "IV₇": ["D"], "VII₇": ["T"]};
       const cs = eProg(["T", name], sc, tn), full = eProg(["T", name].concat(RESL[name] || ["T"]), sc, tn);
-      return {a: name, play: () => ePlayChords(cs, 1.3, 1.25), after: o.res[0] === "y" ? () => ePlayChords(full.slice(1), 1.1, 1) : null,
+      return {a: name, play: () => ePlayChords(cs, 1.3, 1.25), hear: x => ePlayChords(eProg(["T", x], sc, tn), 1.3, 1.25), after: o.res[0] === "y" ? () => ePlayChords(full.slice(1), 1.1, 1) : null,
         note: sc === "maj" ? (name === "VII₇" ? "в мажоре VII₇ — малый уменьшённый" : "") : (name === "VII₇" ? "в миноре VII₇ — уменьшённый" : "")};
     }},
   {id: "cad", grp: 1, t: "Обороты и каденции", s: "T–D–T, T–S–T, K₆⁴, прерванный", sy: "T–D",
     items: ECAD.map(c => [c[0], c[1] + `<s>${c[2].replace(/K₆⁴/g, "K" + eSub("6", "4")).replace(/II₆/g, "II" + eSub("6")).replace(/D₇/g, "D" + eSub("7"))}</s>`]), def: ["auth", "plag", "full"],
     opts: [["lad", "Лад", [["maj", "мажор"], ["min", "минор"]], ["maj"], true]],
     gen(o) {
-      const id = rnd(o.items), c = ECAD.find(x => x[0] === id), cs = eProg(c[3], rnd(o.lad), eTonic());
-      return {a: id, play: () => ePlayChords(cs)};
+      const id = rnd(o.items), sc = rnd(o.lad), tn = eTonic(), mk = id => eProg(ECAD.find(x => x[0] === id)[3], sc, tn), cs = mk(id);
+      return {a: id, play: () => ePlayChords(cs), hear: x => ePlayChords(mk(x))};
     }},
   {id: "dik", grp: 1, t: "Гармонический диктант", s: "4–6 аккордов в ладу", sy: "T S D", dict: true,
     items: EDIK.map(c => [c, lbH(c)]), def: EDIK.slice(),
@@ -163,7 +165,7 @@ const ESEC = [
         ns.push("T");
         if (new Set(ns).size < Math.min(3, L - 1)) continue;
         const sc = rnd(o.lad), tn = eTonic(), cs = eProg(ns, sc, tn);
-        return {a: ns, cs, play: () => ePlayChords(cs), one: i => ePlayChords([cs[i]], 1, 1.4), key: sc};
+        return {a: ns, cs, play: () => ePlayChords(cs), one: i => ePlayChords([cs[i]], 1, 1.4), hear: x => ePlayChords([eVoice(tn, sc, x, null)], 1, 1.4), key: sc};
       }
       return null;
     }}
@@ -303,12 +305,12 @@ function earRender(v) {
       <div class="eslots" style="grid-template-columns:repeat(${t.a.length},1fr)">${t.a.map((x, i) => { const y = EAR.slots[i], ok = EAR.slotOk;
         const cl = ok ? (ok[i] ? "ok" : "no") : i === EAR.slots.indexOf(null) ? "cur" : y ? "fill" : "";
         return `<button class="esl ${cl}" data-sl="${i}"><span class="v">${y ? lbH(y) : "?"}</span>${ok && !ok[i] ? `<span class="rt">${lbH(x)}</span>` : ""}<span class="n">${i + 1}</span></button>`; }).join("")}</div>
-      <p class="sub ehint">${a ? (a.ok ? "Верно — вся последовательность" : "Коралл — ошибка, под ней правильный аккорд. Нажмите на клетку — прозвучит") : "Нажмите на клетку — прозвучит этот аккорд"}</p>
-      <div class="eans dk">${sec.items.filter(([id]) => eOpts(sec).items.includes(id)).map(([id, lb]) => `<button class="tag" data-ea="${esc(id)}" ${a ? "disabled" : ""}>${lb}</button>`).join("")}</div>`;
+      <p class="sub ehint">${a ? (a.ok ? "Верно — вся последовательность" : "Коралл — ошибка, под ней правильный аккорд. Клетка или кнопка аккорда — прозвучит") : "Нажмите на клетку — прозвучит этот аккорд"}</p>
+      <div class="eans dk">${sec.items.filter(([id]) => eOpts(sec).items.includes(id)).map(([id, lb]) => `<button class="tag" data-ea="${esc(id)}">${lb}</button>`).join("")}</div>`;
   } else {
     const o = eOpts(sec), list = sec.items.filter(([id]) => o.items.includes(id));
     body = `<button class="ecirc${a ? (a.ok ? " ok" : " no") : ""}" id="eaPlay" aria-label="Слушать ещё раз"><span class="cap0">${a ? (a.ok ? "верно" : "правильно") : "слушайте"}</span><span class="q">${a ? (a.ok ? "✓" : sec.items.find(i => i[0] === t.a)[1].replace(/<s>.*<\/s>/, "")) : "?"}</span><span class="cap0 bot">${a ? "↺ ещё раз" : "нажмите — ещё раз"}</span></button>
-      ${t.note && a ? `<p class="sub ehint">${esc(t.note)}</p>` : ""}
+      ${a ? `<p class="sub ehint">${t.note ? esc(t.note) + "<br>" : ""}Нажмите любой вариант — прозвучит для сравнения</p>` : ""}
       <div class="eans${list.length > 6 ? " many" : ""}">${list.map(([id, lb]) => `<button class="tag ${a ? (id === t.a ? "ok" : id === a.id ? "no" : "") : ""}" data-ea="${esc(id)}">${lb}</button>`).join("")}</div>`;
   }
   const B = (id, ic, lab, cl) => `<button class="tb${cl ? " " + cl : ""}" id="${id}" aria-label="${lab}" title="${lab}">${ic}</button>`;
@@ -327,7 +329,8 @@ function earRender(v) {
   on("#eaSkip", () => { if (sec.dict) { EAR.slots = EAR.slots.map(() => null); EAR.slots[0] = EAR.task.a[0]; } earCount(false, "пропуск"); earNext(); });
   on("#eaFin", earFinish);
   on("#eaUndo", earUndo);
-  v.querySelectorAll("[data-ea]").forEach(b => b.onclick = () => sec.dict ? earSlot(b.dataset.ea) : earAnswer(b.dataset.ea));
+  // после ответа кнопка варианта не отвечает, а играет этот вариант — сравнить с заданием
+  v.querySelectorAll("[data-ea]").forEach(b => b.onclick = () => { if (a && EAR.task && EAR.task.hear) { clearTimeout(EAR.timer); unlockAudio(); pianoStop(); EAR.task.hear(b.dataset.ea); return; } sec.dict ? earSlot(b.dataset.ea) : earAnswer(b.dataset.ea); });
   v.querySelectorAll("[data-sl]").forEach(b => b.onclick = () => { if (!EAR.task) return; unlockAudio(); pianoStop(); EAR.task.one(+b.dataset.sl); });
 }
 
