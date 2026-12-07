@@ -653,7 +653,7 @@ function trInk() {
   const ink = base - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
   s.style.transform = `translateY(${(bx.top + bx.height / 2 - ink).toFixed(1)}px)`;
 }
-if (document.fonts) document.fonts.ready.then(() => trInk());
+if (document.fonts) document.fonts.ready.then(() => { if (typeof tab !== "undefined" && tab === "trn") trInk(); }).catch(() => {});
 
 /* ---------- Линия голоса ---------- */
 const GW = 320, GH = 96;

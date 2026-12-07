@@ -88,7 +88,7 @@ input{font:inherit;color:inherit}
 .cap0{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);font-weight:600}
 .cap0.co{color:var(--co)}
 .hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-top:2px}
-.hrow .hl{font-size:26px}
+.hrow .hl{font-size:26px}.hlb{min-width:0;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}.hlb .hlc{color:var(--acc);font-weight:500}
 .hl{font-family:var(--serif);font-weight:600;font-size:31px;line-height:1.08;margin-top:6px;font-variant-numeric:lining-nums}
 .rb{width:42px;height:42px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;flex:none;background:var(--surf)}
 .rb .ic{stroke:var(--txt2);width:19px;height:19px}
@@ -796,8 +796,10 @@ function startWork() {
 }
 function togglePause() {
   const t = T();
-  if (t.paused) { t.acc += now() - t.paused; t.paused = 0; t.mark = now(); wake(true); } else { flush(); t.mark = 0; t.paused = now(); wake(false); }
+  let back = null;
+  if (t.paused) { t.acc += now() - t.paused; t.paused = 0; t.mark = now(); wake(true); back = t.nvRet; t.nvRet = null; } else { flush(); t.mark = 0; t.paused = now(); wake(false); }
   save(); renderSes();
+  if (back && back === S.cur.ex) openNotes(back);   // пауза была из нот — продолжаем там же
 }
 function addMinute() {
   const t = T();
@@ -819,7 +821,7 @@ function finishWork() {
   // случайные переключения (меньше 30 с) не записываем, если было что-то длиннее
   if (parts.some(p => p.ms >= 30000)) parts = parts.filter(p => p.ms >= 30000);
   const plan = t.plan || t.dur, t0 = t.start;
-  Object.assign(t, {ph:"idle", paused:0, mark:0}); wake(false);
+  Object.assign(t, {ph:"idle", paused:0, mark:0, nvRet:null}); wake(false);
   // Запись в журнал: минуты по упражнениям + итоги тренажёра за это занятие
   const total = parts.reduce((a, x) => a + x.ms, 0), full = total >= .8 * plan, g = now();
   parts.forEach((x, i) => {
@@ -1009,7 +1011,7 @@ function renderSes() {
       return `<line class="${i % 5 ? "" : "b"}" x1="${(145 + r1 * Math.sin(a)).toFixed(1)}" y1="${(145 - r1 * Math.cos(a)).toFixed(1)}" x2="${(145 + r2 * Math.sin(a)).toFixed(1)}" y2="${(145 - r2 * Math.cos(a)).toFixed(1)}"/>`; }).join("");
     const main = over ? `<button class="go" id="bMain" style="flex:0 1 210px">Завершить</button>` : `<button class="go rnd" id="bMain" aria-label="${t.paused ? "Продолжить" : "Пауза"}">${t.paused ? PLAY : PAUSE}</button>`;
     html = `
-    <div class="hrow"><div style="min-width:0"><div class="cap0 co">${label}</div><div class="hl">${esc(e.id + " " + short(e))}</div></div>
+    <div class="hrow"><button class="hlb" id="hlEx" aria-label="Сменить упражнение"><div class="cap0 co">${label}</div><div class="hl">${esc(e.id + " " + short(e))} <span class="hlc">›</span></div></button>
       <div style="display:flex;gap:8px"><button class="rb" id="bTrn" aria-label="Тренажёр"><svg class="ic"><use href="#i-mic"/></svg></button><button class="rb" id="bNotes" aria-label="Ноты" ${hasNotes(e.id) ? "" : "disabled"}><svg class="ic"><use href="#i-note"/></svg></button></div></div>
     <div class="tdial" id="tdial"><svg viewBox="0 0 290 290" aria-hidden="true">${ticks}</svg>
       <div class="face"><div class="cap0">${over ? "время вышло" : t.paused ? "на паузе" : "осталось"}</div><div class="t" id="tt"></div>
@@ -1029,6 +1031,7 @@ function renderSes() {
   updDial(); bindKnob();
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
   on("#exBtn", () => openExercise(e.id));
+  on("#hlEx", () => { go("prog"); const r = $("#v-prog .exr.cur"); if (r) r.scrollIntoView({block: "center"}); });   // сменить упражнение во время занятия
   on("#liRep", () => { switchTo(rp.e.id, stagesOf(rp.e)[0]); renderSes(); });
   on("#bNotes", () => openNotes(e.id));
   on("#bTrn", () => { go("trn"); if (typeof trOpen === "function") trOpen({k: "cur"}); });
@@ -1347,26 +1350,36 @@ $("#fileIn").onchange = async ev => {
 let NOTES = {bass:[], treble:[]};
 fetch("notes/index.json").then(r => r.json()).then(j => { NOTES = j; render(); }).catch(() => {});
 const hasNotes = id => (NOTES[S.set.clef] || []).includes(id);
+// где остановились в нотах каждого упражнения — при следующем открытии ноты листаются туда же
+let NV_ID = null;
+const nvPos = () => { try { return JSON.parse(localStorage.getItem("voxx-nvpos")) || {}; } catch (e) { return {}; } };
+function nvSavePos() {
+  const f = $("#nvF"); if (!NV_ID || !f) return;
+  try { const w = f.contentWindow, y = w.scrollY || (w.document.scrollingElement || {}).scrollTop || 0; const p = nvPos(); p[S.set.clef + "/" + NV_ID] = Math.round(y); localStorage.setItem("voxx-nvpos", JSON.stringify(p)); } catch (e) {}
+}
 function openNotes(id) {
   if (!hasNotes(id)) return toast("Нот к этому упражнению нет");
   const base = "notes/" + S.set.clef + "/" + id;
   $("#nvTitle").textContent = id + " " + ex(id).name.split(" — ")[0];
   $("#nvPdf").href = base + ".pdf";
-  nvFrame(base + ".html");
+  NV_ID = id;
+  nvFrame(base + ".html", nvPos()[S.set.clef + "/" + id] || 0);
   $("#nv").hidden = false; updDial();
   history.pushState({nv:1}, "");
 }
 // Новый iframe вместо смены src: иначе ноты попадают в историю, и «назад» листает iframe, а не закрывает просмотр
-function nvFrame(url) {
+function nvFrame(url, y) {
   const o = $("#nvF"), f = o.cloneNode(false);
   f.removeAttribute("src"); if (url) f.src = url;
+  if (y) f.onload = () => { try { const w = f.contentWindow; w.scrollTo(0, y); setTimeout(() => w.scrollTo(0, y), 250); } catch (e) {} };
   o.replaceWith(f);
 }
-function closeNotes() { if ($("#nv").hidden) return; $("#nv").hidden = true; nvFrame(""); }
+function closeNotes() { if ($("#nv").hidden) return; nvSavePos(); $("#nv").hidden = true; nvFrame(""); NV_ID = null; }
 $("#nvX").onclick = () => { const st = history.state && history.state.nv; closeNotes(); if (st) history.back(); };
 window.addEventListener("popstate", closeNotes);
 // нажали на время в нотах — закрыть ноты и вернуться к циферблату занятия (там пауза)
-$("#nvT").onclick = () => { if (T().ph === "idle") return; $("#nvX").click(); if (tab !== "ses") go("ses"); };
+// нажали на время в нотах — пауза и циферблат; «Продолжить» вернёт в ноты на то же место
+$("#nvT").onclick = () => { const t = T(); if (t.ph === "idle") return; if (t.ph === "work") { t.nvRet = NV_ID; if (!t.paused) togglePause(); } $("#nvX").click(); if (tab !== "ses") go("ses"); };
 // Android «назад» (вызывается из приложения): закрыть ноты или окно; false — закрывать нечего, приложение выходит
 window.voxxBack = () => {
   if (!$("#nv").hidden) { const st = history.state && history.state.nv; closeNotes(); if (st) history.back(); return true; }
