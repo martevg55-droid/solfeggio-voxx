@@ -168,6 +168,7 @@ function trGen() { const e = trEx(); return e && TGEN[e.id] ? TGEN[e.id] : null;
 function trTimer() { const e = trEx(); return !!e && e.id === "9.5"; }
 function trPool() {
   const s = TR.sel, e = trEx();
+  if (s.k === "pool") return s.pool;
   if (s.k === "lv") return s.lv === 7 ? Object.values(TPOOL).flat() : TPOOL[s.lv];
   if (!e || e.lv > 6) return Object.values(TPOOL).flat();
   // тест или «смешение» уровня — все интервалы до этого уровня
@@ -176,6 +177,7 @@ function trPool() {
 }
 function trTitle() {
   const s = TR.sel, e = trEx();
+  if (s.k === "pool") return s.t || "Интервалы";
   if (s.k === "lv") return s.lv === 7 ? "Все интервалы" : "Уровень " + s.lv + " · " + TLVN[s.lv];
   return e.id + " " + e.name.split(" — ")[0];
 }
@@ -507,8 +509,8 @@ const TCATS = [
   {id: "deg", t: "Ступени", s: "уровень 8", sy: "I–V", lv: [8]},
   {id: "tun", t: "Настройки", s: "уровень 9", sy: "±¢", lv: [9]}
 ];
-const trCatOf = sel => { if (sel.k === "lv") return "int"; const e = sel.k === "ex" ? ex(sel.id) : ex(S.cur.ex); return e.lv <= 6 ? "int" : e.lv === 7 ? "chd" : e.lv === 8 ? "deg" : "tun"; };
-const trSelTitle = sel => sel.k === "lv" ? (sel.lv === 7 ? "Все интервалы" : "Уровень " + sel.lv + " · " + TLVN[sel.lv]) : (e => e.id + " " + short(e))(sel.k === "ex" ? ex(sel.id) : ex(S.cur.ex));
+const trCatOf = sel => { if (sel.k === "lv" || sel.k === "pool") return "int"; const e = sel.k === "ex" ? ex(sel.id) : ex(S.cur.ex); return e.lv <= 6 ? "int" : e.lv === 7 ? "chd" : e.lv === 8 ? "deg" : "tun"; };
+const trSelTitle = sel => sel.k === "pool" ? (sel.t || "Интервалы") : sel.k === "lv" ? (sel.lv === 7 ? "Все интервалы" : "Уровень " + sel.lv + " · " + TLVN[sel.lv]) : (e => e.id + " " + short(e))(sel.k === "ex" ? ex(sel.id) : ex(S.cur.ex));
 function trOpen(sel) {
   micStop(); pianoStop();
   TR.sel = sel; S.set.trSel = sel; save();
@@ -519,6 +521,7 @@ function trOpen(sel) {
   if (tab === "trn") { renderTrn(); $("#v-trn").scrollTop = 0; }
 }
 function trBack() {
+  if (TR.view === "ear") { pianoStop(); clearTimeout(EAR.timer); TR.view = "home"; renderTrn(); return true; }
   if (TR.view === "ex") { micStop(); pianoStop(); TR.phase = "idle"; TR.view = TR.cat ? "list" : "home"; renderTrn(); return true; }
   if (TR.view === "list") { TR.view = "home"; renderTrn(); return true; }
   return false;
@@ -529,11 +532,13 @@ function trHome(v) {
   const last = S.set.trSel, cur = ex(S.cur.ex);
   const done = c => { const xs = EX.filter(e => c.lv.includes(e.lv)); return xs.length ? xs.filter(exDone).length / xs.length : 0; };
   v.innerHTML = `<div class="thd"><span></span><button class="thow" id="trHow"><i>?</i>Как работать</button></div>
+    ${earSwitch()}
     <div class="tch">Что тренируем?</div>
     ${last ? `<button class="tcont" id="trCont"><div><span class="cap0">Продолжить</span><span class="nn">${esc(trSelTitle(last))}</span></div><span class="pb">${TICO.play}</span></button>` : ""}
     <div class="ttiles">${TCATS.map(c => `<button class="ttile ${last && trCatOf(last) === c.id ? "cur" : ""}" data-c="${c.id}"><span class="sy">${c.sy}</span><b>${c.t}</b><s>${c.s}</s><span class="bar"><i style="width:${Math.round(done(c) * 100)}%"></i></span></button>`).join("")}</div>
     <button class="tcont tcur" id="trCur"><div><span class="cap0">По занятию</span><span class="nn">${esc(cur.id + " " + short(cur))}</span></div><span class="ar">›</span></button>`;
   const on = (id, f) => { const b = v.querySelector(id); if (b) b.onclick = f; };
+  earSwitchMount(v);
   on("#trHow", trHow);
   on("#trCont", () => trOpen(last));
   on("#trCur", () => trOpen({k: "cur"}));
@@ -762,7 +767,8 @@ function renderTrn() {
   $("#app").classList.toggle("trnx", TR.view === "ex");
   v.classList.toggle("tex", TR.view === "ex");
   v.classList.toggle("hq", TR.view === "ex" && !!(TR.task && TR.task.quiz));
-  if (TR.view === "home") return trHome(v);
+  if (TR.view === "ear") return earRender(v);
+  if (TR.view === "home") return S.set.trKind === "ear" ? earHome(v) : trHome(v);
   if (TR.view === "list") return trList(v);
   const k = TR.task, r = TR.res, ph = TR.phase;
   // ряд из равных кнопок-значков: клавиатура · заново · главная (цветная) · завершить
