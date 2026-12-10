@@ -1,5 +1,5 @@
 // Офлайн-режим: приложение целиком хранится в кэше телефона.
-const CACHE = "solfeggio-voxx-v60";
+const CACHE = "solfeggio-voxx-v61";
 const FILES = ["./", "index.html", "trainer.js", "ear.js", "theory.js", "manifest.webmanifest",
   "fonts/cormorant-cyr.woff2", "fonts/cormorant-lat.woff2", "fonts/manrope-cyr.woff2", "fonts/manrope-lat.woff2",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/icon-180.png"];
